@@ -2,7 +2,7 @@
 
 Plataforma web em que o gestor escreve um pedido em linguagem natural e a IA transforma o pedido em tarefa (título, descrição, prazo, prioridade e categoria) e sugere o funcionário mais adequado, explicando o motivo. A decisão final é sempre do gestor.
 
-Projeto final do **Desafio 08: Projeto Integrador, Desenvolvimento de Aplicação com IA** (SENAI). Organização, pessoas e tarefas são **fictícias**.
+Projeto final do **Desafio 08: Projeto Integrador, Desenvolvimento de Aplicação com IA** (SENAI). Organização de exemplo: **Vértice Comercial Ltda.**, distribuidora de materiais de escritório e papelaria. Empresa, pessoas e tarefas são **fictícias**.
 
 ## Funcionalidades
 
@@ -27,19 +27,22 @@ flowchart LR
     UI <--> Store
   end
   subgraph Vercel["Servidor (Vercel Function)"]
-    API["POST /api/analisar<br/>valida entrada (zod) · monta prompt<br/>valida saída (zod) · mede tempo"]
+    API["POST /api/analisar<br/>valida entrada (zod) · monta prompt<br/>valida saída (zod) · aplica a regra<br/>'menor carga entre os aptos' · mede tempo"]
   end
   Gemini["Google Gemini API<br/>(saída JSON com schema)"]
   UI -- "comando + nº de tarefas abertas por pessoa" --> API
-  API -- "instrução + equipe (id, função, habilidades, carga)" --> Gemini
-  Gemini -- "JSON: tarefa, sugestão, justificativa, confiança" --> API
-  API -- "resposta validada ou erro tratado" --> UI
+  API -- "instrução + equipe (id, função, habilidades)" --> Gemini
+  Gemini -- "JSON: tarefa, pessoas aptas com motivo, confiança" --> API
+  API -- "tarefa + responsável escolhido + justificativa<br/>(ou erro tratado)" --> UI
 ```
 
 1. O navegador envia ao servidor o comando e a **contagem de tarefas abertas** de cada pessoa (as tarefas ficam no localStorage).
-2. O servidor valida a entrada, monta o prompt com a equipe (só **id, função, habilidades e carga**, sem nomes) e chama o Gemini pedindo resposta em JSON com schema.
-3. A resposta é validada com zod (formato, prioridade, categoria, data e id de funcionário existente). Se algo falhar, o navegador recebe um erro claro e oferece a criação manual.
-4. O gestor revisa e decide. A decisão (aceitou ou trocou) fica registrada no histórico.
+2. O servidor valida a entrada, monta o prompt com a equipe (só **id, função e habilidades**, sem nomes) e chama o Gemini pedindo resposta em JSON com schema.
+3. A IA estrutura a tarefa e lista as pessoas **aptas** (por função e habilidades), com o motivo de cada uma.
+4. A resposta é validada com zod (formato, prioridade, categoria, data e ids existentes, sem repetição).
+5. O servidor aplica a regra **"menor carga entre os aptos"**: entre os aptos, escolhe quem tem menos tarefas abertas (no empate, o mais aderente segundo a IA) e monta a justificativa com as cargas comparadas. A IA julga a aptidão e o código aplica a carga, por isso a regra é sempre cumprida e pode ser auditada.
+6. Se algo falhar, o navegador recebe um erro claro e oferece a criação manual.
+7. O gestor revisa e decide. A decisão (aceitou ou trocou) fica registrada no histórico.
 
 ## Tecnologias e papel de cada uma
 
@@ -65,7 +68,7 @@ flowchart LR
 - Chave da API só em variável de ambiente do servidor (`GEMINI_API_KEY`), fora do repositório (`.env*` no `.gitignore`). O SDK do Gemini não vai para o navegador.
 - Aviso visível de que as sugestões são geradas por IA e podem errar. A decisão final é do gestor, e nada é salvo sem confirmação.
 - A IA sempre mostra a justificativa e uma confiança declarada.
-- Critérios de escolha: só função, habilidades e carga. Nomes e dados pessoais **não** são enviados ao modelo.
+- Critérios de escolha: aptidão por função e habilidades (julgada pela IA) e, entre os aptos, menor carga de trabalho (aplicada pelo código). Nomes e dados pessoais **não** são enviados ao modelo.
 - Somente dados fictícios: o plano gratuito do Gemini pode usar os dados enviados para melhorar os produtos do Google.
 - Histórico de todas as análises (inclusive erros e pedidos incompletos) para auditoria, exportável em CSV.
 - Proteções: limite de 500 caracteres por comando, limite de 10 análises por minuto por IP, tempo limite de 20 s, validação de schema e instrução contra comandos que tentem mudar as regras.

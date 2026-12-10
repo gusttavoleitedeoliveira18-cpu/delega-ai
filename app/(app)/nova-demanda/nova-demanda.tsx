@@ -24,6 +24,7 @@ import {
 import { useApp, useHidratado } from "@/lib/store";
 import { contarAbertas } from "@/lib/carga";
 import { EQUIPE, buscarFuncionario } from "@/lib/equipe";
+import { EMPRESA } from "@/lib/empresa";
 import { formatarData } from "@/lib/datas";
 import { gerarId } from "@/lib/utils";
 import { LIMITE_COMANDO, type RespostaAnalise } from "@/lib/ai/schema";
@@ -207,7 +208,7 @@ function Conteudo() {
     <>
       <CabecalhoPagina
         titulo="Nova demanda"
-        descricao="Descreva o que precisa ser feito. A IA monta a tarefa e sugere quem deve executá-la."
+        descricao={`${EMPRESA.nome}: descreva o que precisa ser feito. A IA monta a tarefa e sugere quem deve executá-la.`}
       >
         <Button variant="outline" onClick={() => setManualAberto(true)}>
           <PenLine aria-hidden="true" /> Criar manualmente
@@ -407,9 +408,10 @@ function Conteudo() {
                 <ShieldCheck className="size-4 text-primary" aria-hidden="true" /> Como a IA decide
               </p>
               <p>
-                Considera apenas a <strong>função</strong>, as <strong>habilidades</strong> e a <strong>carga de trabalho</strong>. Nomes e dados
-                pessoais não são enviados à IA.
+                A IA identifica quem está <strong>apto</strong> pela <strong>função</strong> e pelas <strong>habilidades</strong>. Entre os aptos, a tarefa
+                vai para quem tem a <strong>menor carga de trabalho</strong>.
               </p>
+              <p>Nomes e dados pessoais não são enviados à IA.</p>
               <p>Toda sugestão fica registrada no Histórico da IA para auditoria.</p>
             </CardContent>
           </Card>
@@ -623,6 +625,33 @@ function CardPrevia({
             </span>
             {sugestao.justificativa}
           </blockquote>
+          <div className="mt-3">
+            <p id="aptos-rotulo" className="mb-1.5 text-[11px] font-medium text-muted-foreground">
+              Regra: menor carga entre os aptos ({analise.aptos.length} {analise.aptos.length === 1 ? "pessoa apta" : "pessoas aptas"})
+            </p>
+            <ul aria-labelledby="aptos-rotulo" className="flex flex-wrap gap-1.5">
+              {analise.aptos.map((a) => {
+                const f = buscarFuncionario(a.responsavelId);
+                const ehEscolhido = a.responsavelId === sugestao.responsavelId;
+                return (
+                  <li
+                    key={a.responsavelId}
+                    title={a.motivo}
+                    className={
+                      ehEscolhido
+                        ? "flex items-center gap-1.5 rounded-full border border-primary bg-primary/10 py-0.5 pr-2.5 pl-0.5 text-xs font-medium text-accent-foreground"
+                        : "flex items-center gap-1.5 rounded-full border bg-card py-0.5 pr-2.5 pl-0.5 text-xs text-muted-foreground"
+                    }
+                  >
+                    <Avatar funcionario={f} tamanho="sm" className="size-5 text-[9px] ring-0" />
+                    {f?.nome.split(" ")[0]}
+                    <span className="tabular-nums">· {a.carga} {a.carga === 1 ? "aberta" : "abertas"}</span>
+                    {ehEscolhido && <span className="sr-only">(escolhido)</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
           {trocou && (
             <p className="mt-2 text-xs text-muted-foreground">
               Você trocou a sugestão da IA ({sugerido?.nome}). A troca fica registrada no histórico.

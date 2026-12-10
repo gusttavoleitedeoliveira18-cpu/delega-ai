@@ -6,7 +6,7 @@
 
 **Cenário [PDF]:** uma organização quer melhorar um processo interno com IA para aumentar a eficiência, reduzir custos, automatizar atividades ou melhorar a experiência dos usuários.
 
-**Organização de exemplo [Decisão]:** escritório comercial fictício de pequeno porte, com 1 gestor e 6 funcionários (vendas externas, orçamentos, administrativo-financeiro, atendimento/pós-venda, marketing e compras/logística).
+**Organização de exemplo [Decisão]:** Vértice Comercial Ltda., distribuidora de materiais de escritório e papelaria de pequeno porte (empresa fictícia), com 1 gestor e 6 funcionários (vendas externas, orçamentos, administrativo-financeiro, atendimento/pós-venda, marketing e compras/logística).
 
 **Problema:** as demandas chegam ao gestor soltas (conversa, mensagem, e-mail). Ele gasta tempo para transformá-las em tarefas e decidir quem vai executar cada uma. O resultado é tarefa sem dono, sem prazo claro ou concentrada sempre nas mesmas pessoas.
 
@@ -27,7 +27,7 @@
 |---|---|
 | RF01 | O gestor digita um comando livre (com exemplos prontos clicáveis) |
 | RF02 | A IA gera título, descrição, prazo (data absoluta), prioridade (baixa/média/alta/urgente) e categoria |
-| RF03 | A IA sugere 1 responsável com justificativa e confiança (0–100%), com base em função, habilidades e tarefas abertas |
+| RF03 | Sugestão de 1 responsável pela regra "menor carga entre os aptos": a IA indica quem está apto (função e habilidades) e, entre os aptos, o sistema escolhe quem tem menos tarefas abertas. Mostra justificativa e confiança (0–100%) |
 | RF04 | Comando vago: a IA lista o que falta e não cria tarefa nem inventa dados |
 | RF05 | O gestor confirma, troca o responsável (lista com a carga de cada pessoa) ou edita os campos antes de salvar |
 | RF06 | Quadro kanban com 3 colunas (A fazer / Em andamento / Concluída) e filtros por pessoa e prioridade |
@@ -46,7 +46,7 @@
 | RNF03 Desempenho | Meta: Lighthouse Performance ≥ 90 (desktop). Tempo médio da IA medido e registrado |
 | RNF04 Acessibilidade | Meta: Lighthouse Accessibility ≥ 95. Foco visível, teclado, rótulos, contraste AA, movimento reduzido |
 | RNF05 Usabilidade | Visual de produto SaaS, responsivo (celular a desktop) e modo escuro |
-| RNF06 Ética/privacidade | Só dados fictícios. A IA recebe apenas função, habilidades e carga. Aviso de IA visível |
+| RNF06 Ética/privacidade | Só dados fictícios. A IA recebe apenas função e habilidades (a carga é aplicada pelo servidor). Aviso de IA visível |
 | RNF07 Auditabilidade | Toda análise fica registrada no histórico e pode ser exportada em CSV |
 
 ## Passo 3: Proposta da solução e planejamento

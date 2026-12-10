@@ -24,6 +24,10 @@ const idEquipe = z.string().refine((id) => IDS_EQUIPE.includes(id), {
 });
 const dataISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Prazo fora do formato AAAA-MM-DD.");
 
+/**
+ * O modelo NÃO escolhe o responsável: ele lista quem é apto (por função e habilidades),
+ * do mais para o menos aderente. A escolha por menor carga é feita no servidor (atribuicao.ts).
+ */
 export const saidaModeloSchema = z
   .object({
     situacao: z.enum(["completo", "incompleto"]),
@@ -40,22 +44,20 @@ export const saidaModeloSchema = z
       })
       .nullable()
       .optional(),
-    sugestao: z
-      .object({
-        responsavelId: idEquipe,
-        justificativa: z.string().min(5).max(500),
-        confianca: z.number().min(0).max(100),
-      })
-      .nullable()
-      .optional(),
-    alternativas: z
-      .array(z.object({ responsavelId: idEquipe, motivo: z.string().max(300) }))
-      .max(2)
-      .default([]),
+    candidatos: z
+      .array(z.object({ responsavelId: idEquipe, motivo: z.string().min(3).max(300) }))
+      .max(IDS_EQUIPE.length)
+      .default([])
+      .refine((lista) => new Set(lista.map((c) => c.responsavelId)).size === lista.length, {
+        message: "A IA repetiu um candidato.",
+      }),
+    confianca: z.number().min(0).max(100).nullable().optional(),
   })
   .superRefine((v, ctx) => {
-    if (v.situacao === "completo" && (!v.tarefa || !v.sugestao)) {
-      ctx.addIssue({ code: "custom", message: "Resposta completa sem tarefa ou sugestão." });
+    if (v.situacao === "completo") {
+      if (!v.tarefa) ctx.addIssue({ code: "custom", message: "Resposta completa sem tarefa." });
+      if (v.candidatos.length === 0) ctx.addIssue({ code: "custom", message: "Resposta completa sem candidatos aptos." });
+      if (typeof v.confianca !== "number") ctx.addIssue({ code: "custom", message: "Resposta completa sem confiança." });
     }
     if (v.situacao === "incompleto" && v.faltando.length === 0) {
       ctx.addIssue({ code: "custom", message: "Resposta incompleta sem indicar o que falta." });
@@ -85,19 +87,10 @@ export const jsonSchemaGemini = {
       },
       required: ["titulo", "descricao", "prazo", "prioridade", "categoria"],
     },
-    sugestao: {
-      type: "object",
-      description: "Omitir quando situacao = incompleto",
-      properties: {
-        responsavelId: { type: "string", enum: IDS_EQUIPE },
-        justificativa: { type: "string" },
-        confianca: { type: "integer", minimum: 0, maximum: 100 },
-      },
-      required: ["responsavelId", "justificativa", "confianca"],
-    },
-    alternativas: {
+    candidatos: {
       type: "array",
-      maxItems: 2,
+      description: "Todas as pessoas aptas, da mais para a menos aderente. Vazio quando situacao = incompleto",
+      maxItems: IDS_EQUIPE.length,
       items: {
         type: "object",
         properties: {
@@ -107,14 +100,40 @@ export const jsonSchemaGemini = {
         required: ["responsavelId", "motivo"],
       },
     },
+    confianca: { type: "integer", minimum: 0, maximum: 100 },
   },
-  required: ["situacao", "faltando", "inferencias", "alternativas"],
+  required: ["situacao", "faltando", "inferencias", "candidatos"],
 } as const;
 
 /* ---------- Resposta da rota para o navegador ---------- */
 
+export interface Sugestao {
+  responsavelId: string;
+  justificativa: string;
+  confianca: number;
+}
+export interface Apto {
+  responsavelId: string;
+  motivo: string;
+  carga: number;
+}
+
 export type RespostaAnalise =
-  | ({ ok: true; ms: number; modelo: string } & SaidaModelo)
+  | {
+      ok: true;
+      ms: number;
+      modelo: string;
+      situacao: "completo" | "incompleto";
+      faltando: string[];
+      inferencias: string[];
+      tarefa: NonNullable<SaidaModelo["tarefa"]> | null;
+      /** escolhido pela regra "menor carga entre os aptos" */
+      sugestao: Sugestao | null;
+      /** demais aptos (ordem de aderência) */
+      alternativas: Apto[];
+      /** todos os aptos, com a carga usada na decisão */
+      aptos: Apto[];
+    }
   | {
       ok: false;
       tipo: "configuracao" | "entrada" | "limite" | "ia" | "validacao" | "tempo";

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { entradaSchema, saidaModeloSchema, type RespostaAnalise } from "@/lib/ai/schema";
 import { montarMensagem } from "@/lib/ai/prompt";
+import { escolherPorMenorCarga } from "@/lib/ai/atribuicao";
 import { ErroConfiguracao, gerarAnaliseBruta, modeloConfigurado } from "@/lib/ai/gemini";
 import { diaDaSemana, hojeISO } from "@/lib/datas";
 
@@ -50,7 +51,6 @@ export async function POST(request: Request) {
   const hoje = hojeISO();
   const mensagem = montarMensagem({
     comando: entrada.data.comando,
-    cargas: entrada.data.cargas,
     hoje,
     diaSemana: diaDaSemana(hoje),
   });
@@ -109,19 +109,17 @@ export async function POST(request: Request) {
   }
 
   const dados = saida.data;
-  // Remove alternativas repetidas ou iguais ao sugerido.
-  const sugeridoId = dados.sugestao?.responsavelId;
-  const vistos = new Set<string>();
-  dados.alternativas = dados.alternativas.filter((a) => {
-    if (a.responsavelId === sugeridoId || vistos.has(a.responsavelId)) return false;
-    vistos.add(a.responsavelId);
-    return true;
-  });
+  const base = { ok: true as const, ms, modelo, faltando: dados.faltando, inferencias: dados.inferencias };
+
   if (dados.situacao === "incompleto") {
-    dados.tarefa = null;
-    dados.sugestao = null;
-    dados.alternativas = [];
+    return responder({ ...base, situacao: "incompleto", tarefa: null, sugestao: null, alternativas: [], aptos: [] });
   }
 
-  return responder({ ok: true, ms, modelo, ...dados });
+  // Regra "menor carga entre os aptos": a IA lista os aptos; o servidor escolhe o de menor carga.
+  const { sugestao, aptos, alternativas } = escolherPorMenorCarga(
+    dados.candidatos,
+    entrada.data.cargas,
+    dados.confianca ?? 0,
+  );
+  return responder({ ...base, situacao: "completo", tarefa: dados.tarefa!, sugestao, alternativas, aptos });
 }

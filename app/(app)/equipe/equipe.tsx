@@ -22,7 +22,7 @@ export function Equipe() {
     <>
       <CabecalhoPagina
         titulo="Equipe"
-        descricao="Função, habilidades e carga de trabalho: os únicos critérios que a IA usa para sugerir responsáveis."
+        descricao="A IA indica quem está apto pela função e pelas habilidades; entre os aptos, a tarefa vai para quem tem menos tarefas abertas."
       />
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {EQUIPE.map((f, i) => {

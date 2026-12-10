@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { EQUIPE, buscarFuncionario } from "@/lib/equipe";
+import { EMPRESA } from "@/lib/empresa";
 import { useApp, useHidratado } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -47,8 +48,11 @@ function Logo() {
       <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/30">
         <Sparkles className="size-4" aria-hidden="true" />
       </span>
-      <span className="text-lg font-bold tracking-tight">
-        Delega<span className="text-primary">.AI</span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-lg font-bold tracking-tight">
+          Delega<span className="text-primary">.AI</span>
+        </span>
+        <span className="text-[11px] font-medium text-muted-foreground">{EMPRESA.nome} · fictícia</span>
       </span>
     </Link>
   );
