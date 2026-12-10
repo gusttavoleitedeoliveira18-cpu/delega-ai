@@ -1,0 +1,127 @@
+import { NextResponse } from "next/server";
+import { entradaSchema, saidaModeloSchema, type RespostaAnalise } from "@/lib/ai/schema";
+import { montarMensagem } from "@/lib/ai/prompt";
+import { ErroConfiguracao, gerarAnaliseBruta, modeloConfigurado } from "@/lib/ai/gemini";
+import { diaDaSemana, hojeISO } from "@/lib/datas";
+
+export const maxDuration = 30;
+
+/* Limite simples por IP (memória da instância; best effort em ambiente serverless). */
+const JANELA_MS = 60_000;
+const MAX_POR_JANELA = 10;
+const acessos = new Map<string, number[]>();
+
+function excedeuLimite(ip: string) {
+  const agora = Date.now();
+  const recentes = (acessos.get(ip) ?? []).filter((t) => agora - t < JANELA_MS);
+  recentes.push(agora);
+  acessos.set(ip, recentes);
+  return recentes.length > MAX_POR_JANELA;
+}
+
+function responder(corpo: RespostaAnalise, status = 200) {
+  return NextResponse.json(corpo, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(request: Request) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (excedeuLimite(ip)) {
+    return responder(
+      { ok: false, tipo: "limite", mensagem: "Muitas análises em sequência. Aguarde um minuto." },
+      429,
+    );
+  }
+
+  let json: unknown;
+  try {
+    json = await request.json();
+  } catch {
+    return responder({ ok: false, tipo: "entrada", mensagem: "Requisição inválida." }, 400);
+  }
+
+  const entrada = entradaSchema.safeParse(json);
+  if (!entrada.success) {
+    return responder(
+      { ok: false, tipo: "entrada", mensagem: entrada.error.issues[0]?.message ?? "Entrada inválida." },
+      400,
+    );
+  }
+
+  const hoje = hojeISO();
+  const mensagem = montarMensagem({
+    comando: entrada.data.comando,
+    cargas: entrada.data.cargas,
+    hoje,
+    diaSemana: diaDaSemana(hoje),
+  });
+  const modelo = modeloConfigurado();
+  const inicio = performance.now();
+
+  let bruto: string;
+  try {
+    bruto = await gerarAnaliseBruta(mensagem);
+  } catch (erro) {
+    const ms = Math.round(performance.now() - inicio);
+    if (erro instanceof ErroConfiguracao) {
+      return responder(
+        { ok: false, tipo: "configuracao", mensagem: "A IA não está configurada no servidor (chave ausente).", ms, modelo },
+        503,
+      );
+    }
+    const nome = erro instanceof Error ? erro.name : "";
+    if (nome === "TimeoutError" || nome === "AbortError") {
+      return responder(
+        { ok: false, tipo: "tempo", mensagem: "A IA demorou demais para responder.", ms, modelo },
+        504,
+      );
+    }
+    const status = (erro as { status?: number })?.status;
+    console.error("[analisar] falha na chamada ao Gemini:", status, erro instanceof Error ? erro.message : erro);
+    const mensagemErro =
+      status === 429
+        ? "Cota gratuita da IA esgotada no momento. Tente mais tarde ou crie a tarefa manualmente."
+        : status === 400 || status === 404
+          ? "A IA recusou a requisição (verifique GEMINI_MODEL e a chave no servidor)."
+          : status === 401 || status === 403
+            ? "Chave da IA inválida ou sem permissão."
+            : "Não foi possível falar com a IA agora.";
+    return responder({ ok: false, tipo: "ia", mensagem: mensagemErro, ms, modelo }, 502);
+  }
+  const ms = Math.round(performance.now() - inicio);
+
+  let objeto: unknown;
+  try {
+    objeto = JSON.parse(bruto);
+  } catch {
+    return responder(
+      { ok: false, tipo: "validacao", mensagem: "A IA respondeu em um formato inesperado.", ms, modelo },
+      502,
+    );
+  }
+
+  const saida = saidaModeloSchema.safeParse(objeto);
+  if (!saida.success) {
+    console.error("[analisar] resposta fora do schema:", saida.error.issues);
+    return responder(
+      { ok: false, tipo: "validacao", mensagem: "A resposta da IA não passou na validação.", ms, modelo },
+      502,
+    );
+  }
+
+  const dados = saida.data;
+  // Remove alternativas repetidas ou iguais ao sugerido.
+  const sugeridoId = dados.sugestao?.responsavelId;
+  const vistos = new Set<string>();
+  dados.alternativas = dados.alternativas.filter((a) => {
+    if (a.responsavelId === sugeridoId || vistos.has(a.responsavelId)) return false;
+    vistos.add(a.responsavelId);
+    return true;
+  });
+  if (dados.situacao === "incompleto") {
+    dados.tarefa = null;
+    dados.sugestao = null;
+    dados.alternativas = [];
+  }
+
+  return responder({ ok: true, ms, modelo, ...dados });
+}

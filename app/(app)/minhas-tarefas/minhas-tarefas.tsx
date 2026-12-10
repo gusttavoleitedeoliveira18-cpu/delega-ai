@@ -1,0 +1,121 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { toast } from "sonner";
+import { CheckCheck, PartyPopper, Play, RotateCcw } from "lucide-react";
+import { useApp } from "@/lib/store";
+import { buscarFuncionario } from "@/lib/equipe";
+import { STATUS_ROTULO, type Prioridade, type Status } from "@/lib/tipos";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { CabecalhoPagina } from "@/components/app-shell";
+import { GuardaPerfil } from "@/components/guarda-perfil";
+import { CartaoTarefa } from "@/components/cartao-tarefa";
+import { EstadoVazio } from "@/components/indicadores";
+
+type Filtro = "abertas" | Status;
+const FILTROS: { valor: Filtro; rotulo: string }[] = [
+  { valor: "abertas", rotulo: "Abertas" },
+  { valor: "a_fazer", rotulo: "A fazer" },
+  { valor: "em_andamento", rotulo: "Em andamento" },
+  { valor: "concluida", rotulo: "Concluídas" },
+];
+const PESO: Record<Prioridade, number> = { urgente: 0, alta: 1, media: 2, baixa: 3 };
+
+export function MinhasTarefas() {
+  return (
+    <GuardaPerfil perfil="funcionario">
+      <Conteudo />
+    </GuardaPerfil>
+  );
+}
+
+function Conteudo() {
+  const perfil = useApp((s) => s.perfil);
+  const tarefas = useApp((s) => s.tarefas);
+  const atualizarTarefa = useApp((s) => s.atualizarTarefa);
+  const eu = buscarFuncionario(perfil);
+  const [filtro, setFiltro] = useState<Filtro>("abertas");
+
+  const minhas = useMemo(() => tarefas.filter((t) => t.responsavelId === perfil), [tarefas, perfil]);
+  const contagem = (f: Filtro) => minhas.filter((t) => (f === "abertas" ? t.status !== "concluida" : t.status === f)).length;
+  const lista = minhas
+    .filter((t) => (filtro === "abertas" ? t.status !== "concluida" : t.status === filtro))
+    .sort((a, b) => PESO[a.prioridade] - PESO[b.prioridade] || a.prazo.localeCompare(b.prazo));
+
+  function mudar(id: string, titulo: string, status: Status) {
+    atualizarTarefa(id, { status });
+    if (status === "concluida") toast.success("Tarefa concluída!", { description: titulo });
+    else toast(`Status: ${STATUS_ROTULO[status]}`, { description: titulo });
+  }
+
+  return (
+    <>
+      <CabecalhoPagina
+        titulo={`Olá, ${eu?.nome.split(" ")[0] ?? ""}`}
+        descricao={`${eu?.funcao} · ${contagem("abertas")} tarefa(s) aberta(s)`}
+      />
+
+      <div role="group" aria-label="Filtrar tarefas por status" className="mb-5 inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1">
+        {FILTROS.map((f) => (
+          <button
+            key={f.valor}
+            type="button"
+            aria-pressed={filtro === f.valor}
+            onClick={() => setFiltro(f.valor)}
+            className={cn(
+              "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+              filtro === f.valor ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {f.rotulo} <span className="ml-1 text-xs tabular-nums opacity-70">{contagem(f.valor)}</span>
+          </button>
+        ))}
+      </div>
+
+      <div>
+        {lista.length === 0 ? (
+          <EstadoVazio
+            icone={PartyPopper}
+            titulo={filtro === "concluida" ? "Nenhuma tarefa concluída ainda" : "Tudo em dia!"}
+            descricao={filtro === "concluida" ? "As tarefas que você concluir aparecem aqui." : "Você não tem tarefas nesta lista."}
+          />
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            <AnimatePresence initial={false}>
+              {lista.map((t) => (
+                <li key={t.id}>
+                  <CartaoTarefa
+                    tarefa={t}
+                    mostrarResponsavel={false}
+                    className="h-full"
+                    acoes={
+                      <div className="flex shrink-0 gap-1">
+                        {t.status === "a_fazer" && (
+                          <Button size="sm" variant="outline" onClick={() => mudar(t.id, t.titulo, "em_andamento")} aria-label={`Iniciar: ${t.titulo}`}>
+                            <Play aria-hidden="true" /> Iniciar
+                          </Button>
+                        )}
+                        {t.status === "em_andamento" && (
+                          <Button size="sm" onClick={() => mudar(t.id, t.titulo, "concluida")} aria-label={`Concluir: ${t.titulo}`}>
+                            <CheckCheck aria-hidden="true" /> Concluir
+                          </Button>
+                        )}
+                        {t.status === "concluida" && (
+                          <Button size="sm" variant="ghost" onClick={() => mudar(t.id, t.titulo, "em_andamento")} aria-label={`Reabrir: ${t.titulo}`}>
+                            <RotateCcw aria-hidden="true" /> Reabrir
+                          </Button>
+                        )}
+                      </div>
+                    }
+                  />
+                </li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,118 @@
+# Delega.AI
+
+Plataforma web em que o gestor escreve um pedido em linguagem natural e a IA transforma o pedido em tarefa (título, descrição, prazo, prioridade e categoria) e sugere o funcionário mais adequado, explicando o motivo. A decisão final é sempre do gestor.
+
+Projeto final do **Desafio 08: Projeto Integrador, Desenvolvimento de Aplicação com IA** (SENAI). Organização, pessoas e tarefas são **fictícias**.
+
+## Funcionalidades
+
+| Tela | O que faz |
+|---|---|
+| **Nova demanda** (gestor) | Campo de comando, exemplos prontos, análise pela IA, prévia com justificativa e confiança, botões Confirmar / Trocar responsável / Editar / Descartar, criação manual |
+| **Quadro de tarefas** | Kanban com 3 colunas (A fazer, Em andamento, Concluída), filtros por pessoa e prioridade, mover/editar/excluir pelo menu (teclado) |
+| **Equipe** | Cards com função, habilidades e barra de carga de trabalho |
+| **Minhas tarefas** (funcionário) | Lista com Iniciar → Concluir → Reabrir |
+| **Histórico da IA** (gestor) | Registro de cada análise (comando, sugerido, decisão, confiança, tempo), taxa de aceitação, tempo médio e exportação CSV |
+| **Ver como** | Alterna entre Gestor e cada funcionário (simulação de perfis para a demonstração) |
+
+Pedido vago: a IA lista o que falta e não cria tarefa. Pedido sem prazo: a tarefa só é confirmada depois que o gestor define o prazo. IA indisponível: o gestor cria a tarefa manualmente.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  subgraph Navegador["Navegador (Next.js / React)"]
+    UI["Telas: Nova demanda, Quadro,<br/>Equipe, Minhas tarefas, Histórico"]
+    Store["Estado (Zustand)<br/>persistido no localStorage"]
+    UI <--> Store
+  end
+  subgraph Vercel["Servidor (Vercel Function)"]
+    API["POST /api/analisar<br/>valida entrada (zod) · monta prompt<br/>valida saída (zod) · mede tempo"]
+  end
+  Gemini["Google Gemini API<br/>(saída JSON com schema)"]
+  UI -- "comando + nº de tarefas abertas por pessoa" --> API
+  API -- "instrução + equipe (id, função, habilidades, carga)" --> Gemini
+  Gemini -- "JSON: tarefa, sugestão, justificativa, confiança" --> API
+  API -- "resposta validada ou erro tratado" --> UI
+```
+
+1. O navegador envia ao servidor o comando e a **contagem de tarefas abertas** de cada pessoa (as tarefas ficam no localStorage).
+2. O servidor valida a entrada, monta o prompt com a equipe (só **id, função, habilidades e carga**, sem nomes) e chama o Gemini pedindo resposta em JSON com schema.
+3. A resposta é validada com zod (formato, prioridade, categoria, data e id de funcionário existente). Se algo falhar, o navegador recebe um erro claro e oferece a criação manual.
+4. O gestor revisa e decide. A decisão (aceitou ou trocou) fica registrada no histórico.
+
+## Tecnologias e papel de cada uma
+
+| Tecnologia | Papel |
+|---|---|
+| **Next.js 16 (App Router)** | Front-end (React) e back-end (Route Handler `/api/analisar`) no mesmo projeto |
+| **TypeScript** | Tipagem de ponta a ponta (tarefa, registro da IA, resposta da rota) |
+| **Google Gemini** (`@google/genai`) | Ferramenta de IA ("equivalente" às citadas no PDF). Chamado **só no servidor**, com `responseMimeType: application/json` e `responseJsonSchema` |
+| **zod** | Valida a entrada da rota e a saída do modelo antes de chegar à tela |
+| **Tailwind CSS 4** | Estilos, tema claro/escuro e responsividade |
+| **Componentes no padrão shadcn/ui** (Radix UI + class-variance-authority) | Diálogos, menus e grupos de opção acessíveis (teclado, foco, ARIA). Os arquivos de `components/ui` foram escritos à mão no formato shadcn |
+| **Motion (Framer Motion)** | Microanimações; respeita `prefers-reduced-motion` |
+| **Lucide** | Ícones |
+| **Inter** (`@fontsource-variable/inter`) | Tipografia, servida pelo próprio app |
+| **next-themes** | Modo escuro |
+| **sonner** | Toasts de confirmação |
+| **Zustand** | Estado global persistido no localStorage |
+| **GitHub** | Repositório e versionamento |
+| **Vercel** | Hospedagem, funções serverless e variáveis de ambiente |
+
+## Ética, segurança e governança
+
+- Chave da API só em variável de ambiente do servidor (`GEMINI_API_KEY`), fora do repositório (`.env*` no `.gitignore`). O SDK do Gemini não vai para o navegador.
+- Aviso visível de que as sugestões são geradas por IA e podem errar. A decisão final é do gestor, e nada é salvo sem confirmação.
+- A IA sempre mostra a justificativa e uma confiança declarada.
+- Critérios de escolha: só função, habilidades e carga. Nomes e dados pessoais **não** são enviados ao modelo.
+- Somente dados fictícios: o plano gratuito do Gemini pode usar os dados enviados para melhorar os produtos do Google.
+- Histórico de todas as análises (inclusive erros e pedidos incompletos) para auditoria, exportável em CSV.
+- Proteções: limite de 500 caracteres por comando, limite de 10 análises por minuto por IP, tempo limite de 20 s, validação de schema e instrução contra comandos que tentem mudar as regras.
+
+## Limitações conhecidas
+
+- **Sem banco de dados e sem login**: tarefas e histórico ficam no localStorage de cada navegador. O "Ver como" é uma simulação de perfis, não autenticação.
+- O limite de requisições por IP fica em memória (melhor esforço em ambiente serverless).
+- A confiança é **declarada pelo próprio modelo**, não é uma probabilidade calibrada.
+- O plano gratuito do Gemini tem cota. Quando ela acaba, o app mostra o erro e oferece a criação manual.
+
+## Como rodar localmente
+
+Requisitos: Node.js 20.9 ou superior e uma chave gratuita do Gemini ([Google AI Studio](https://aistudio.google.com/apikey)).
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+Edite `.env.local`, preencha `GEMINI_API_KEY` e confira em `GEMINI_MODEL` um modelo disponível no seu plano.
+
+```bash
+npm run dev
+```
+
+Abra http://localhost:3000.
+
+Para conferir antes de publicar:
+
+```bash
+npm run lint
+```
+
+```bash
+npm run build
+```
+
+## Implantação (GitHub + Vercel)
+
+Passo a passo completo em [`docs/implantacao.md`](docs/implantacao.md).
+
+## Documentação do projeto
+
+- [`docs/planejamento.md`](docs/planejamento.md): Ação 1 (problema, requisitos, proposta e cronograma)
+- [`docs/implantacao.md`](docs/implantacao.md): Ação 3 (ambiente, publicação e variáveis)
+- [`docs/testes.md`](docs/testes.md): Ação 3 (roteiro de validação de funcionamento, desempenho e acessibilidade)
