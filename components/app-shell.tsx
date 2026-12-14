@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import {
@@ -179,7 +179,14 @@ function SeletorPerfil() {
 
 function AlternarTema() {
   const { resolvedTheme, setTheme } = useTheme();
-  const escuro = resolvedTheme === "dark";
+  // O servidor não conhece o tema: até montar no navegador, usa o mesmo texto
+  // dos dois lados para evitar diferença na hidratação.
+  const montado = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const escuro = montado && resolvedTheme === "dark";
   return (
     <Button
       variant="ghost"
