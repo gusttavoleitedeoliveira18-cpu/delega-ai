@@ -64,3 +64,21 @@ git push -u origin main
 | Chave não exposta | No navegador: F12 → Sources/Network → buscar `GEMINI` e `AIza` → nada encontrado | pendente |
 | Fallback funciona | Na Vercel, apagar temporariamente `GEMINI_API_KEY` e fazer Redeploy → a tela mostra "Não foi possível analisar" e oferece "Criar manualmente". Depois, restaurar a chave e fazer Redeploy | pendente (opcional) |
 | Logs | Vercel → Project → Logs: erros da rota `/api/analisar` aparecem com o status do Gemini | pendente |
+
+## 5. Problemas comuns ao rodar localmente
+
+| Mensagem | Causa provável | O que fazer |
+|---|---|---|
+| "A IA não está configurada no servidor (chave ausente)" | O arquivo `.env.local` não está na pasta do projeto, ou foi salvo como `.env.local.txt` | Criar com `notepad .env.local` na pasta que tem o `package.json` e reiniciar o `npm run dev` |
+| "A IA demorou demais para responder" | Rede lenta ou bloqueando o Google (comum em redes de escola e de empresa) | Testar a rede (comando abaixo). Testar em outra rede ou usar a versão publicada na Vercel |
+| "Não foi possível conectar ao serviço de IA" | Sem internet, ou proxy/firewall bloqueando | Mesmo procedimento da linha anterior |
+| "verifique GEMINI_MODEL" | Nome de modelo inexistente | Conferir o nome no Google AI Studio e corrigir no `.env.local` |
+| `ERR_CONNECTION_REFUSED` no navegador | O `npm run dev` não está rodando | Rodar `npm run dev` e manter a janela aberta |
+
+Teste de rede (Windows, Prompt de Comando):
+
+```
+curl -s -o NUL -w "codigo %{http_code} tempo %{time_total}s" --max-time 15 https://generativelanguage.googleapis.com/v1beta/models
+```
+
+Uma resposta `codigo 403` ou `400` em poucos segundos indica que a rede alcança o Gemini. Já `codigo 000` ou uma espera de 15 s indicam que a rede está bloqueando o Gemini. Nesse caso, o servidor da Vercel (na nuvem) não sofre esse bloqueio.

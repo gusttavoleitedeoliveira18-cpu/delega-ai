@@ -70,9 +70,32 @@ export async function POST(request: Request) {
     }
     const nome = erro instanceof Error ? erro.name : "";
     if (nome === "TimeoutError" || nome === "AbortError") {
+      console.error(`[analisar] sem resposta do Gemini em ${ms} ms (modelo ${modelo}).`);
       return responder(
-        { ok: false, tipo: "tempo", mensagem: "A IA demorou demais para responder.", ms, modelo },
+        {
+          ok: false,
+          tipo: "tempo",
+          mensagem:
+            "A IA demorou demais para responder. Se acontecer sempre, a rede pode estar bloqueando o acesso ao Google.",
+          ms,
+          modelo,
+        },
         504,
+      );
+    }
+    // Falha de rede antes de qualquer resposta (proxy, firewall, sem internet).
+    const causa = (erro as { cause?: { code?: string } })?.cause?.code;
+    if (causa || (erro instanceof Error && /fetch failed/i.test(erro.message))) {
+      console.error("[analisar] falha de conexão com o Gemini:", causa ?? (erro as Error).message);
+      return responder(
+        {
+          ok: false,
+          tipo: "ia",
+          mensagem: "Não foi possível conectar ao serviço de IA. Verifique a internet ou se a rede bloqueia o Google.",
+          ms,
+          modelo,
+        },
+        502,
       );
     }
     const status = (erro as { status?: number })?.status;
