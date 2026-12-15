@@ -54,7 +54,7 @@ function Conteudo() {
     <>
       <CabecalhoPagina
         titulo={`Olá, ${eu?.nome.split(" ")[0] ?? ""}`}
-        descricao={`${eu?.funcao} · ${contagem("abertas")} tarefa(s) aberta(s)`}
+        descricao={`${eu?.funcao} · ${contagem("abertas")} ${contagem("abertas") === 1 ? "tarefa aberta" : "tarefas abertas"}`}
       />
 
       <div role="group" aria-label="Filtrar tarefas por status" className="mb-5 inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1">

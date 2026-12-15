@@ -76,11 +76,11 @@ export function Quadro() {
         )}
       </CabecalhoPagina>
 
-      <div role="search" aria-label="Filtros do quadro" className="mb-6 flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3 shadow-[var(--shadow-soft)]">
+      <div role="search" aria-label="Filtros do quadro" className="mb-6 grid grid-cols-2 items-end gap-3 rounded-xl border bg-card p-3 shadow-[var(--shadow-soft)] sm:flex sm:flex-wrap">
         <div className="grid gap-1.5">
           <Label htmlFor="filtro-pessoa" className="text-xs text-muted-foreground">Pessoa</Label>
-          <NativeSelect id="filtro-pessoa" value={pessoa} onChange={(e) => setPessoa(e.target.value)} className="h-9 w-48">
-            <option value="todas">Todas as pessoas</option>
+          <NativeSelect id="filtro-pessoa" value={pessoa} onChange={(e) => setPessoa(e.target.value)} className="h-9 w-full sm:w-48">
+            <option value="todas">Todas</option>
             {EQUIPE.map((f) => (
               <option key={f.id} value={f.id}>{f.nome}</option>
             ))}
@@ -88,7 +88,7 @@ export function Quadro() {
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="filtro-prioridade" className="text-xs text-muted-foreground">Prioridade</Label>
-          <NativeSelect id="filtro-prioridade" value={prioridade} onChange={(e) => setPrioridade(e.target.value)} className="h-9 w-40">
+          <NativeSelect id="filtro-prioridade" value={prioridade} onChange={(e) => setPrioridade(e.target.value)} className="h-9 w-full sm:w-40">
             <option value="todas">Todas</option>
             {PRIORIDADES.map((p) => (
               <option key={p} value={p}>{PRIORIDADE_ROTULO[p]}</option>
@@ -100,7 +100,7 @@ export function Quadro() {
             Limpar filtros
           </Button>
         )}
-        <p className="ml-auto text-xs text-muted-foreground" aria-live="polite">
+        <p className="col-span-2 text-xs text-muted-foreground sm:ml-auto sm:self-center" aria-live="polite">
           {filtradas.length} de {tarefas.length} tarefas
         </p>
       </div>

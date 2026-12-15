@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import {
+  Briefcase,
+  ChevronDown,
   History,
+  LogOut,
   KanbanSquare,
   ListChecks,
   Menu,
@@ -16,12 +19,19 @@ import {
   Sun,
   Users,
 } from "lucide-react";
-import { EQUIPE, buscarFuncionario } from "@/lib/equipe";
+import { buscarFuncionario } from "@/lib/equipe";
 import { EMPRESA } from "@/lib/empresa";
-import { useApp, useHidratado } from "@/lib/store";
+import { inicioDoPerfil, useApp, useHidratado } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/form";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogClose,
@@ -33,6 +43,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Avatar } from "@/components/indicadores";
+import { CarregandoPagina } from "@/components/guarda-perfil";
 
 const NAV = [
   { href: "/nova-demanda", rotulo: "Nova demanda", icone: Sparkles, perfis: ["gestor"] },
@@ -43,8 +54,9 @@ const NAV = [
 ] as const;
 
 function Logo() {
+  const perfil = useApp((s) => s.perfil);
   return (
-    <Link href="/" className="flex items-center gap-2.5 rounded-lg px-2 py-1">
+    <Link href={inicioDoPerfil(perfil)} className="flex items-center gap-2.5 rounded-lg px-2 py-1">
       <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/30">
         <Sparkles className="size-4" aria-hidden="true" />
       </span>
@@ -52,7 +64,7 @@ function Logo() {
         <span className="text-lg font-bold tracking-tight">
           Delega<span className="text-primary">.AI</span>
         </span>
-        <span className="text-[11px] font-medium text-muted-foreground">{EMPRESA.nome} · fictícia</span>
+        <span className="text-[11px] font-medium text-muted-foreground">{EMPRESA.nome}</span>
       </span>
     </Link>
   );
@@ -131,9 +143,10 @@ function RedefinirDemo() {
 }
 
 function Rodape() {
+  const gestor = useApp((s) => s.perfil === "gestor");
   return (
     <div className="mt-auto space-y-3 border-t pt-4">
-      <RedefinirDemo />
+      {gestor && <RedefinirDemo />}
       <p className="px-2 text-[11px] leading-relaxed text-muted-foreground">
         Protótipo acadêmico. Empresa, pessoas e tarefas são fictícias. Os dados ficam só neste navegador.
       </p>
@@ -141,43 +154,74 @@ function Rodape() {
   );
 }
 
-function SeletorPerfil() {
-  const perfil = useApp((s) => s.perfil);
-  const setPerfil = useApp((s) => s.setPerfil);
-  const hidratado = useHidratado((s) => s.ok);
-  const atual = buscarFuncionario(perfil);
+function AvatarGestor({ className }: { className?: string }) {
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor="ver-como" className="hidden text-sm text-muted-foreground sm:inline">
-        Ver como
-      </label>
-      {atual ? <Avatar funcionario={atual} tamanho="sm" /> : null}
-      <NativeSelect
-        id="ver-como"
-        aria-label="Ver como (perfil da demonstração)"
-        className="h-9 w-auto min-w-40 font-medium"
-        value={hidratado ? perfil : "gestor"}
-        disabled={!hidratado}
-        onChange={(e) => {
-          setPerfil(e.target.value);
-          const f = buscarFuncionario(e.target.value);
-          toast(`Visualizando como ${f ? f.nome : "Gestor"}`);
-        }}
-      >
-        <option value="gestor">Gestor</option>
-        <optgroup label="Funcionários">
-          {EQUIPE.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.nome}
-            </option>
-          ))}
-        </optgroup>
-      </NativeSelect>
-    </div>
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white",
+        className,
+      )}
+    >
+      <Briefcase className="size-4" />
+    </span>
   );
 }
 
-function AlternarTema() {
+function MenuUsuario() {
+  const router = useRouter();
+  const perfil = useApp((s) => s.perfil);
+  const sair = useApp((s) => s.sair);
+  const funcionario = buscarFuncionario(perfil);
+  const nome = funcionario ? funcionario.nome : "Gestor";
+  const papel = funcionario ? funcionario.funcao : EMPRESA.nome;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Conta: ${nome}`}
+          className="flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-accent data-[state=open]:bg-accent sm:rounded-xl sm:pr-3"
+        >
+          {funcionario ? <Avatar funcionario={funcionario} tamanho="sm" className="size-8" /> : <AvatarGestor />}
+          <span className="hidden text-left leading-tight sm:block">
+            <span className="block text-sm font-medium">{nome}</span>
+            <span className="block max-w-44 truncate text-xs text-muted-foreground">{papel}</span>
+          </span>
+          <ChevronDown className="hidden size-4 text-muted-foreground sm:block" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="py-2">
+          <span className="block text-sm font-medium text-foreground">{nome}</span>
+          <span className="block text-xs font-normal">{papel}</span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => {
+            sair();
+            router.push("/entrar");
+          }}
+        >
+          <LogOut aria-hidden="true" /> Sair
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Sem perfil escolhido, volta para a tela de entrada. */
+function useExigirSessao() {
+  const router = useRouter();
+  const hidratado = useHidratado((s) => s.ok);
+  const sessao = useApp((s) => s.sessao);
+  useEffect(() => {
+    if (hidratado && !sessao) router.replace("/entrar");
+  }, [hidratado, sessao, router]);
+  return hidratado && sessao;
+}
+
+export function AlternarTema() {
   const { resolvedTheme, setTheme } = useTheme();
   // O servidor não conhece o tema: até montar no navegador, usa o mesmo texto
   // dos dois lados para evitar diferença na hidratação.
@@ -202,6 +246,7 @@ function AlternarTema() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [menuAberto, setMenuAberto] = useState(false);
+  const pronto = useExigirSessao();
   return (
     <div className="flex min-h-dvh">
       <a
@@ -238,12 +283,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <SeletorPerfil />
             <AlternarTema />
+            {pronto && <MenuUsuario />}
           </div>
         </header>
         <main id="conteudo" tabIndex={-1} className="flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-10 lg:py-8">
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
+          <div className="mx-auto w-full max-w-6xl">{pronto ? children : <CarregandoPagina />}</div>
         </main>
       </div>
     </div>

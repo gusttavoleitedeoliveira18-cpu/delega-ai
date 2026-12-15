@@ -74,9 +74,9 @@ Nos 15 comandos, o gabarito prevê **uma única pessoa apta** (a tarefa é espec
 | RF05 | Editar o título e confirmar | Histórico mostra "Aceitou (editou campos)" | pendente |
 | RF06 | Quadro: filtrar por pessoa e por prioridade, mover uma tarefa | Contagem e colunas atualizam | pendente |
 | RF07 | Equipe | Barras de carga refletem as tarefas abertas | pendente |
-| RF08 | Ver como → funcionário → Minhas tarefas → Iniciar → Concluir | Status muda e aparece no quadro | pendente |
+| RF08 | Sair → entrar como funcionário → Minhas tarefas → Iniciar → Concluir | Status muda e aparece no quadro | pendente |
 | RF09 | Histórico | Taxa de aceitação e tempo médio calculados. CSV baixa | pendente |
-| RF10 | Trocar o perfil em "Ver como" | Menu e telas mudam conforme o perfil | pendente |
+| RF10 | Entrar como gestor, Sair, entrar como funcionário. Abrir uma tela do gestor como funcionário | Menu e telas mudam conforme o perfil. A tela do gestor fica bloqueada para o funcionário | pendente |
 | RF11 | Criar manualmente (e com a IA indisponível, se testado) | Tarefa criada sem IA | pendente |
 
 ## 4. Desempenho

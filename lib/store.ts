@@ -8,9 +8,13 @@ import { tarefasDeExemplo } from "./seed";
 interface EstadoApp {
   inicializado: boolean;
   perfil: Perfil;
+  /** Há um perfil "logado" (demonstração sem senha). */
+  sessao: boolean;
   tarefas: Tarefa[];
   historico: RegistroIA[];
   setPerfil: (p: Perfil) => void;
+  entrar: (p: Perfil) => void;
+  sair: () => void;
   inicializar: () => void;
   adicionarTarefa: (t: Tarefa) => void;
   atualizarTarefa: (id: string, dados: Partial<Omit<Tarefa, "id">>) => void;
@@ -25,9 +29,12 @@ export const useApp = create<EstadoApp>()(
     (set) => ({
       inicializado: false,
       perfil: "gestor",
+      sessao: false,
       tarefas: [],
       historico: [],
       setPerfil: (perfil) => set({ perfil }),
+      entrar: (perfil) => set({ perfil, sessao: true }),
+      sair: () => set({ sessao: false }),
       inicializar: () =>
         set((s) => (s.inicializado ? s : { inicializado: true, tarefas: tarefasDeExemplo() })),
       adicionarTarefa: (t) => set((s) => ({ tarefas: [t, ...s.tarefas] })),
@@ -51,6 +58,7 @@ export const useApp = create<EstadoApp>()(
       partialize: (s) => ({
         inicializado: s.inicializado,
         perfil: s.perfil,
+        sessao: s.sessao,
         tarefas: s.tarefas,
         historico: s.historico,
       }),
@@ -67,4 +75,9 @@ export const useHidratado = create<{ ok: boolean; marcar: () => void }>((set) =>
 /** Atalho para mudar o status de uma tarefa. */
 export function moverTarefa(id: string, status: Status) {
   useApp.getState().atualizarTarefa(id, { status });
+}
+
+/** Tela inicial de cada perfil. */
+export function inicioDoPerfil(perfil: Perfil) {
+  return perfil === "gestor" ? "/nova-demanda" : "/minhas-tarefas";
 }

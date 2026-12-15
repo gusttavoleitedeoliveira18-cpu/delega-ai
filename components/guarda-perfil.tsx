@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import { useApp, useHidratado } from "@/lib/store";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,8 @@ import { EstadoVazio } from "@/components/indicadores";
 /** Mostra o conteúdo só para o perfil indicado (simulação de perfis da demonstração, não é autenticação). */
 export function GuardaPerfil({ perfil, children }: { perfil: "gestor" | "funcionario"; children: React.ReactNode }) {
   const atual = useApp((s) => s.perfil);
-  const setPerfil = useApp((s) => s.setPerfil);
+  const sair = useApp((s) => s.sair);
+  const router = useRouter();
   const hidratado = useHidratado((s) => s.ok);
   if (!hidratado) return <CarregandoPagina />;
   const tipo = atual === "gestor" ? "gestor" : "funcionario";
@@ -19,11 +21,18 @@ export function GuardaPerfil({ perfil, children }: { perfil: "gestor" | "funcion
       titulo={perfil === "gestor" ? "Área do gestor" : "Área do funcionário"}
       descricao={
         perfil === "gestor"
-          ? "Esta tela é usada pelo gestor. Na demonstração, troque o perfil em “Ver como”."
-          : "Escolha um funcionário em “Ver como” para ver as tarefas dele."
+          ? "Esta tela é usada pelo gestor. Saia e entre com o perfil de gestor para acessá-la."
+          : "Esta tela mostra as tarefas de um funcionário. Saia e entre com o perfil de um funcionário."
       }
     >
-      {perfil === "gestor" && <Button onClick={() => setPerfil("gestor")}>Ver como Gestor</Button>}
+      <Button
+        onClick={() => {
+          sair();
+          router.push("/entrar");
+        }}
+      >
+        Trocar de perfil
+      </Button>
     </EstadoVazio>
   );
 }

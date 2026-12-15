@@ -24,7 +24,6 @@ import {
 import { useApp, useHidratado } from "@/lib/store";
 import { contarAbertas } from "@/lib/carga";
 import { EQUIPE, buscarFuncionario } from "@/lib/equipe";
-import { EMPRESA } from "@/lib/empresa";
 import { formatarData } from "@/lib/datas";
 import { gerarId } from "@/lib/utils";
 import { LIMITE_COMANDO, type RespostaAnalise } from "@/lib/ai/schema";
@@ -208,7 +207,7 @@ function Conteudo() {
     <>
       <CabecalhoPagina
         titulo="Nova demanda"
-        descricao={`${EMPRESA.nome}: descreva o que precisa ser feito. A IA monta a tarefa e sugere quem deve executá-la.`}
+        descricao="Descreva o que precisa ser feito. A IA monta a tarefa e indica quem deve executá-la."
       >
         <Button variant="outline" onClick={() => setManualAberto(true)}>
           <PenLine aria-hidden="true" /> Criar manualmente
@@ -251,8 +250,12 @@ function Conteudo() {
               />
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p id="comando-ajuda" className="text-xs text-muted-foreground">
-                  Use apenas dados fictícios. <kbd className="rounded border bg-muted px-1 font-sans">Ctrl</kbd> +{" "}
-                  <kbd className="rounded border bg-muted px-1 font-sans">Enter</kbd> para analisar ·{" "}
+                  Use apenas dados fictícios.{" "}
+                  <span className="hidden sm:inline">
+                    <kbd className="rounded border bg-muted px-1 font-sans">Ctrl</kbd> +{" "}
+                    <kbd className="rounded border bg-muted px-1 font-sans">Enter</kbd> para analisar
+                  </span>{" "}
+                  ·{" "}
                   <span className="tabular-nums">{comando.length}/{LIMITE_COMANDO}</span>
                 </p>
                 <Button type="submit" size="lg" disabled={!comandoValido || analisando || !hidratado}>
@@ -609,7 +612,8 @@ function CardPrevia({
             <div className="min-w-0 flex-1 space-y-1">
               <p className="font-semibold">{escolhido?.nome}</p>
               <p className="text-xs text-muted-foreground">
-                {escolhido?.funcao} · {cargas[dados.responsavelId]} tarefa(s) aberta(s)
+                {escolhido?.funcao} · {cargas[dados.responsavelId]}{" "}
+                {cargas[dados.responsavelId] === 1 ? "tarefa aberta" : "tarefas abertas"}
               </p>
             </div>
             {!trocou && (
@@ -661,11 +665,11 @@ function CardPrevia({
 
         <AvisoIA />
 
-        <div className="flex flex-wrap gap-2">
-          <Button size="lg" onClick={aoConfirmar}>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <Button size="lg" onClick={aoConfirmar} className="col-span-2 sm:col-span-1">
             <Check aria-hidden="true" /> Confirmar
           </Button>
-          <Button size="lg" variant="outline" onClick={aoTrocar}>
+          <Button size="lg" variant="outline" onClick={aoTrocar} className="col-span-2 sm:col-span-1">
             <UserRoundCog aria-hidden="true" /> Trocar responsável
           </Button>
           <Button size="lg" variant="outline" onClick={aoEditar}>
