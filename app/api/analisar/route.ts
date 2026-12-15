@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { entradaSchema, saidaModeloSchema, type RespostaAnalise } from "@/lib/ai/schema";
 import { montarMensagem } from "@/lib/ai/prompt";
 import { escolherPorMenorCarga } from "@/lib/ai/atribuicao";
-import { ErroConfiguracao, gerarAnaliseBruta, modeloConfigurado } from "@/lib/ai/gemini";
+import { ErroConfiguracao, chaveInvalida, gerarAnaliseBruta, modeloConfigurado } from "@/lib/ai/gemini";
 import { diaDaSemana, hojeISO } from "@/lib/datas";
 
 export const maxDuration = 30;
@@ -54,12 +54,14 @@ export async function POST(request: Request) {
     hoje,
     diaSemana: diaDaSemana(hoje),
   });
-  const modelo = modeloConfigurado();
+  let modelo = modeloConfigurado();
   const inicio = performance.now();
 
   let bruto: string;
   try {
-    bruto = await gerarAnaliseBruta(mensagem);
+    const resultado = await gerarAnaliseBruta(mensagem);
+    bruto = resultado.texto;
+    modelo = resultado.modelo;
   } catch (erro) {
     const ms = Math.round(performance.now() - inicio);
     if (erro instanceof ErroConfiguracao) {
@@ -101,13 +103,15 @@ export async function POST(request: Request) {
     const status = (erro as { status?: number })?.status;
     console.error("[analisar] falha na chamada ao Gemini:", status, erro instanceof Error ? erro.message : erro);
     const mensagemErro =
-      status === 429
+      chaveInvalida(erro)
+        ? "Chave da IA inválida. Confira a GEMINI_API_KEY no arquivo .env.local (ou na Vercel) e reinicie o servidor."
+        : status === 429
         ? "Cota gratuita da IA esgotada no momento. Tente mais tarde ou crie a tarefa manualmente."
         : status === 400 || status === 404
           ? "A IA recusou a requisição (verifique GEMINI_MODEL e a chave no servidor)."
           : status === 401 || status === 403
             ? "Chave da IA inválida ou sem permissão."
-            : "Não foi possível falar com a IA agora.";
+            : `Não foi possível falar com a IA agora${status ? ` (erro ${status} do Gemini)` : ""}. Tente de novo em instantes.`;
     return responder({ ok: false, tipo: "ia", mensagem: mensagemErro, ms, modelo }, 502);
   }
   const ms = Math.round(performance.now() - inicio);

@@ -16,6 +16,7 @@ cp .env.example .env.local
 ```
 GEMINI_API_KEY=sua_chave_aqui
 GEMINI_MODEL=nome-do-modelo-do-ai-studio
+GEMINI_MODEL_RESERVA=gemini-flash-lite-latest
 ```
 
 5. Rode localmente e faça uma análise de teste:
@@ -52,6 +53,7 @@ git push -u origin main
 3. Antes de clicar em Deploy, abra **Environment Variables** e adicione:
    - `GEMINI_API_KEY` = sua chave (marque *Production* e *Preview*)
    - `GEMINI_MODEL` = o mesmo modelo usado localmente
+   - `GEMINI_MODEL_RESERVA` = `gemini-flash-lite-latest` (opcional; é usado se o principal falhar)
 4. Clique em **Deploy**. Ao terminar, a Vercel mostra a URL pública (ex.: `https://delega-ai-xxxx.vercel.app`).
 5. Se mudar alguma variável depois, faça **Redeploy** (Deployments → ⋯ → Redeploy) para ela valer.
 
@@ -72,6 +74,7 @@ git push -u origin main
 | "A IA não está configurada no servidor (chave ausente)" | O arquivo `.env.local` não está na pasta do projeto, ou foi salvo como `.env.local.txt` | Criar com `notepad .env.local` na pasta que tem o `package.json` e reiniciar o `npm run dev` |
 | "A IA demorou demais para responder" | Rede lenta ou bloqueando o Google (comum em redes de escola e de empresa) | Testar a rede (comando abaixo). Testar em outra rede ou usar a versão publicada na Vercel |
 | "Não foi possível conectar ao serviço de IA" | Sem internet, ou proxy/firewall bloqueando | Mesmo procedimento da linha anterior |
+| "Chave da IA inválida" | Chave digitada errada, apagada no AI Studio ou `.env.local` mal formatado | Recriar com `echo GEMINI_API_KEY=SUA_CHAVE> .env.local` e reiniciar o `npm run dev` |
 | "verifique GEMINI_MODEL" | Nome de modelo inexistente | Conferir o nome no Google AI Studio e corrigir no `.env.local` |
 | `ERR_CONNECTION_REFUSED` no navegador | O `npm run dev` não está rodando | Rodar `npm run dev` e manter a janela aberta |
 
@@ -82,3 +85,5 @@ curl -s -o NUL -w "codigo %{http_code} tempo %{time_total}s" --max-time 15 https
 ```
 
 Uma resposta `codigo 403` ou `400` em poucos segundos indica que a rede alcança o Gemini. Já `codigo 000` ou uma espera de 15 s indicam que a rede está bloqueando o Gemini. Nesse caso, o servidor da Vercel (na nuvem) não sofre esse bloqueio.
+
+**Modelo reserva (decisão de implementação):** se o modelo principal falhar por sobrecarga, cota, demora ou nome inválido, o servidor tenta uma vez o modelo de `GEMINI_MODEL_RESERVA`. O Histórico da IA registra qual modelo respondeu.
