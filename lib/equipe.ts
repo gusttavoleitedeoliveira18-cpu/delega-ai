@@ -23,7 +23,7 @@ export const EQUIPE: Funcionario[] = [
   },
   {
     id: "f3",
-    nome: "Alicia Reis",
+    nome: "Alissa Reis",
     iniciais: "AR",
     funcao: "Administrativo e financeiro",
     habilidades: ["Contas a pagar e receber", "Notas fiscais", "Cobrança", "Planilhas"],
