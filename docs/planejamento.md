@@ -34,7 +34,7 @@
 | RF07 | Página Equipe com função, habilidades e barra de carga |
 | RF08 | Minhas tarefas (funcionário): lista com mudança de status |
 | RF09 | Histórico da IA: comando, sugerido, final, aceitou/trocou, confiança, tempo de resposta e taxa de aceitação |
-| RF10 | Tela de entrada com escolha de perfil (gestor ou funcionário) e opção Sair. **Decisão:** substitui o seletor "Ver como" do briefing inicial, para parecer um sistema real; continua sem senha |
+| RF10 | Tela de entrada: login e senha do gestor (conferidos no servidor) e acesso dos funcionários com um clique; opção Sair. **Decisão:** substitui o seletor "Ver como" do briefing inicial, para parecer um sistema real |
 | RF11 | Criação manual de tarefa quando a IA falha ou quando o gestor prefere |
 
 ### Não funcionais

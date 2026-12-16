@@ -15,9 +15,9 @@ cp .env.example .env.local
 
 ```
 GEMINI_API_KEY=sua_chave_aqui
-GEMINI_MODEL=nome-do-modelo-do-ai-studio
-GEMINI_MODEL_RESERVA=gemini-3.1-flash-lite,gemini-3.5-flash,gemini-flash-lite-latest
 ```
+
+Opcionais (sem elas, valem os padrões do código): `GEMINI_MODEL` (padrão `gemini-3.5-flash-lite`), `GEMINI_MODEL_RESERVA`, `GESTOR_LOGIN` (padrão `Gestor123`) e `GESTOR_SENHA` (padrão `1234`).
 
 5. Rode localmente e faça uma análise de teste:
 
@@ -52,8 +52,9 @@ git push -u origin main
 2. **Add New → Project →** importe o repositório `delega-ai`. O framework é detectado como Next.js; mantenha os comandos padrão.
 3. Antes de clicar em Deploy, abra **Environment Variables** e adicione:
    - `GEMINI_API_KEY` = sua chave (marque *Production* e *Preview*)
-   - `GEMINI_MODEL` = o mesmo modelo usado localmente
+   - `GEMINI_MODEL` = opcional (padrão `gemini-3.5-flash-lite`)
    - `GEMINI_MODEL_RESERVA` = `gemini-3.1-flash-lite,gemini-3.5-flash,gemini-flash-lite-latest` (opcional; tentados em ordem se o principal falhar)
+   - `GESTOR_LOGIN` e `GESTOR_SENHA` = opcionais, para trocar o login do gestor (padrão `Gestor123` / `1234`)
 4. Clique em **Deploy**. Ao terminar, a Vercel mostra a URL pública (ex.: `https://delega-ai-xxxx.vercel.app`).
 5. Se mudar alguma variável depois, faça **Redeploy** (Deployments → ⋯ → Redeploy) para ela valer.
 

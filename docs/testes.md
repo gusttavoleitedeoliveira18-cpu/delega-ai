@@ -76,7 +76,7 @@ Nos 15 comandos, o gabarito prevê **uma única pessoa apta** (a tarefa é espec
 | RF07 | Equipe | Barras de carga refletem as tarefas abertas | pendente |
 | RF08 | Sair → entrar como funcionário → Minhas tarefas → Iniciar → Concluir | Status muda e aparece no quadro | pendente |
 | RF09 | Histórico | Taxa de aceitação e tempo médio calculados. CSV baixa | pendente |
-| RF10 | Entrar como gestor, Sair, entrar como funcionário. Abrir uma tela do gestor como funcionário | Menu e telas mudam conforme o perfil. A tela do gestor fica bloqueada para o funcionário | pendente |
+| RF10 | Login do gestor com senha errada; depois Gestor123 / 1234; Sair; entrar como funcionário; abrir uma tela do gestor como funcionário | Senha errada: "Login ou senha incorretos.". Senha certa: entra em Nova demanda. Menu e telas mudam conforme o perfil. A tela do gestor fica bloqueada para o funcionário | pendente |
 | RF11 | Criar manualmente (e com a IA indisponível, se testado) | Tarefa criada sem IA | pendente |
 
 ## 4. Desempenho

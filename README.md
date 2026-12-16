@@ -13,7 +13,7 @@ Projeto final do **Desafio 08: Projeto Integrador, Desenvolvimento de Aplicaçã
 | **Equipe** | Cards com função, habilidades e barra de carga de trabalho |
 | **Minhas tarefas** (funcionário) | Lista com Iniciar → Concluir → Reabrir |
 | **Histórico da IA** (gestor) | Registro de cada análise (comando, sugerido, decisão, confiança, tempo), taxa de aceitação, tempo médio e exportação CSV |
-| **Entrar** | Tela de acesso: o gestor ou um dos funcionários (demonstração sem senha). O menu do usuário, no topo, tem a opção Sair |
+| **Entrar** | Login do gestor (padrão da demonstração: **Gestor123** / **1234**, conferido no servidor). Funcionários entram com um clique no próprio nome. O menu do usuário, no topo, tem a opção Sair |
 
 Pedido vago: a IA lista o que falta e não cria tarefa. Pedido sem prazo: a tarefa só é confirmada depois que o gestor define o prazo. IA indisponível: o gestor cria a tarefa manualmente.
 
@@ -75,7 +75,7 @@ flowchart LR
 
 ## Limitações conhecidas
 
-- **Sem banco de dados e sem login**: tarefas e histórico ficam no localStorage de cada navegador. A tela "Entrar" é uma escolha de perfil sem senha, não autenticação.
+- **Sem banco de dados e login simplificado**: tarefas e histórico ficam no localStorage de cada navegador. A senha do gestor é conferida no servidor, mas há um só gestor, sem cadastro nem recuperação de senha, e a sessão fica só na aba do navegador. Funcionários entram sem senha.
 - O limite de requisições por IP fica em memória (melhor esforço em ambiente serverless).
 - A confiança é **declarada pelo próprio modelo**, não é uma probabilidade calibrada.
 - O plano gratuito do Gemini tem cota. Quando ela acaba, o app mostra o erro e oferece a criação manual.
