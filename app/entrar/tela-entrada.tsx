@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Briefcase, CheckCircle2, Info, Sparkles } from "lucide-react";
 import { EQUIPE } from "@/lib/equipe";
 import { EMPRESA } from "@/lib/empresa";
-import { inicioDoPerfil, useApp, useHidratado } from "@/lib/store";
+import { inicioDoPerfil, useApp } from "@/lib/store";
 import type { Perfil } from "@/lib/tipos";
 import { Avatar } from "@/components/indicadores";
 import { AlternarTema } from "@/components/app-shell";
@@ -18,15 +17,7 @@ const DESTAQUES = [
 
 export function TelaEntrada() {
   const router = useRouter();
-  const hidratado = useHidratado((s) => s.ok);
-  const sessao = useApp((s) => s.sessao);
-  const perfil = useApp((s) => s.perfil);
   const entrar = useApp((s) => s.entrar);
-
-  // Quem já entrou vai direto para a tela inicial do seu perfil.
-  useEffect(() => {
-    if (hidratado && sessao) router.replace(inicioDoPerfil(perfil));
-  }, [hidratado, sessao, perfil, router]);
 
   function acessar(p: Perfil) {
     entrar(p);

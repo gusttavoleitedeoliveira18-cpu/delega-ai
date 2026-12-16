@@ -8,7 +8,10 @@ import { tarefasDeExemplo } from "./seed";
 interface EstadoApp {
   inicializado: boolean;
   perfil: Perfil;
-  /** Há um perfil "logado" (demonstração sem senha). */
+  /**
+   * Há um perfil "logado" (demonstração sem senha). Fica só nesta aba (sessionStorage):
+   * ao abrir o app de novo, a tela Entrar aparece e é preciso clicar para entrar.
+   */
   sessao: boolean;
   tarefas: Tarefa[];
   historico: RegistroIA[];
@@ -24,6 +27,13 @@ interface EstadoApp {
   redefinirDemonstracao: () => void;
 }
 
+const CHAVE_SESSAO = "delega-ai:sessao";
+
+/** Lê a sessão desta aba (chamado depois de carregar o estado salvo). */
+export function restaurarSessao() {
+  useApp.setState({ sessao: sessionStorage.getItem(CHAVE_SESSAO) === "1" });
+}
+
 export const useApp = create<EstadoApp>()(
   persist(
     (set) => ({
@@ -33,8 +43,14 @@ export const useApp = create<EstadoApp>()(
       tarefas: [],
       historico: [],
       setPerfil: (perfil) => set({ perfil }),
-      entrar: (perfil) => set({ perfil, sessao: true }),
-      sair: () => set({ sessao: false }),
+      entrar: (perfil) => {
+        sessionStorage.setItem(CHAVE_SESSAO, "1");
+        set({ perfil, sessao: true });
+      },
+      sair: () => {
+        sessionStorage.removeItem(CHAVE_SESSAO);
+        set({ sessao: false });
+      },
       inicializar: () =>
         set((s) => (s.inicializado ? s : { inicializado: true, tarefas: tarefasDeExemplo() })),
       adicionarTarefa: (t) => set((s) => ({ tarefas: [t, ...s.tarefas] })),
@@ -58,7 +74,6 @@ export const useApp = create<EstadoApp>()(
       partialize: (s) => ({
         inicializado: s.inicializado,
         perfil: s.perfil,
-        sessao: s.sessao,
         tarefas: s.tarefas,
         historico: s.historico,
       }),

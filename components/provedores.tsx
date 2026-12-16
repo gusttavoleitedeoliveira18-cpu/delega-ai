@@ -4,13 +4,14 @@ import { useEffect } from "react";
 import { ThemeProvider, useTheme } from "next-themes";
 import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
-import { useApp, useHidratado } from "@/lib/store";
+import { restaurarSessao, useApp, useHidratado } from "@/lib/store";
 
 function Hidratacao() {
   const marcar = useHidratado((s) => s.marcar);
   useEffect(() => {
     Promise.resolve(useApp.persist.rehydrate()).then(() => {
       useApp.getState().inicializar();
+      restaurarSessao();
       marcar();
     });
   }, [marcar]);
