@@ -87,3 +87,5 @@ curl -s -o NUL -w "codigo %{http_code} tempo %{time_total}s" --max-time 15 https
 Uma resposta `codigo 403` ou `400` em poucos segundos indica que a rede alcança o Gemini. Já `codigo 000` ou uma espera de 15 s indicam que a rede está bloqueando o Gemini. Nesse caso, o servidor da Vercel (na nuvem) não sofre esse bloqueio.
 
 **Modelo reserva (decisão de implementação):** se o modelo principal falhar por sobrecarga, cota, demora ou nome inválido, o servidor tenta uma vez o modelo de `GEMINI_MODEL_RESERVA`. O Histórico da IA registra qual modelo respondeu.
+
+**Diagnóstico da IA (só com `npm run dev`):** abra http://localhost:3000/api/diagnostico. A página faz 5 chamadas pequenas ao Gemini (simples, reserva, com schema, com raciocínio baixo) e mostra, para cada uma, se funcionou, o tempo e a mensagem do Google. A chave não aparece, só os 4 primeiros caracteres. Na versão publicada, essa página responde 404.

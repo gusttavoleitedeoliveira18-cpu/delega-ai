@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { entradaSchema, saidaModeloSchema, type RespostaAnalise } from "@/lib/ai/schema";
 import { montarMensagem } from "@/lib/ai/prompt";
 import { escolherPorMenorCarga } from "@/lib/ai/atribuicao";
-import { ErroConfiguracao, chaveInvalida, gerarAnaliseBruta, modeloConfigurado } from "@/lib/ai/gemini";
+import { ErroConfiguracao, chaveInvalida, detalheGoogle, gerarAnaliseBruta, modeloConfigurado } from "@/lib/ai/gemini";
 import { diaDaSemana, hojeISO } from "@/lib/datas";
 
 export const maxDuration = 30;
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
         : status === 429
         ? "Cota gratuita da IA esgotada no momento. Tente mais tarde ou crie a tarefa manualmente."
         : status === 400 || status === 404
-          ? "A IA recusou a requisição (verifique GEMINI_MODEL e a chave no servidor)."
+          ? `A IA recusou a requisição (erro ${status}): ${detalheGoogle(erro) || "verifique GEMINI_MODEL e a chave"}.`
           : status === 401 || status === 403
             ? "Chave da IA inválida ou sem permissão."
             : `Não foi possível falar com a IA agora${status ? ` (erro ${status} do Gemini)` : ""}. Tente de novo em instantes.`;

@@ -29,6 +29,22 @@ function modeloReserva() {
 
 export class ErroConfiguracao extends Error {}
 
+/** Extrai a mensagem que o Google devolveu (sem chave), para mostrar e registrar. */
+export function detalheGoogle(erro: unknown) {
+  if (!(erro instanceof Error)) return "";
+  let texto = erro.message;
+  try {
+    const inicio = texto.indexOf("{");
+    if (inicio >= 0) {
+      const json = JSON.parse(texto.slice(inicio)) as { error?: { message?: string } };
+      if (json.error?.message) texto = json.error.message;
+    }
+  } catch {
+    /* mantém o texto original */
+  }
+  return texto.replace(/\s+/g, " ").trim().slice(0, 220);
+}
+
 /** O Gemini responde 400 (e não 401) quando a chave é inválida. */
 export function chaveInvalida(erro: unknown) {
   return erro instanceof Error && /API_KEY_INVALID|API key not valid/i.test(erro.message);
@@ -78,9 +94,78 @@ export async function gerarAnaliseBruta(mensagem: string): Promise<{ texto: stri
     if (reserva === principal || !valeTentarReserva(erro)) throw erro;
     const status = (erro as { status?: number })?.status;
     console.warn(
-      `[analisar] modelo ${principal} falhou (${status ?? (erro as Error)?.name ?? "erro"}); tentando ${reserva}.`,
+      `[analisar] modelo ${principal} falhou (${status ?? (erro as Error)?.name ?? "erro"}): ${detalheGoogle(erro)}. Tentando ${reserva}.`,
     );
-    const texto = await chamar(ai, reserva, mensagem, TEMPO_RESERVA_MS, false);
-    return { texto, modelo: reserva };
+    try {
+      const texto = await chamar(ai, reserva, mensagem, TEMPO_RESERVA_MS, false);
+      return { texto, modelo: reserva };
+    } catch (erroReserva) {
+      // Os dois falharam: devolve o erro do modelo principal, que é o configurado.
+      console.warn(`[analisar] reserva ${reserva} também falhou: ${detalheGoogle(erroReserva)}`);
+      throw erro;
+    }
   }
+}
+
+/* ---------- Diagnóstico (só em desenvolvimento) ---------- */
+
+export interface ResultadoTeste {
+  teste: string;
+  modelo: string;
+  ok: boolean;
+  status?: number;
+  ms: number;
+  detalhe: string;
+}
+
+/** Faz chamadas pequenas para isolar o motivo de uma falha (modelo, schema, raciocínio). */
+export async function diagnosticarGemini(mensagemExemplo: string): Promise<ResultadoTeste[]> {
+  const ai = obterCliente();
+  if (!ai) throw new ErroConfiguracao("GEMINI_API_KEY não configurada no servidor.");
+  const principal = modeloConfigurado();
+  const reserva = modeloReserva();
+
+  async function medir(teste: string, modelo: string, config: Record<string, unknown>, contents: string) {
+    const inicio = performance.now();
+    try {
+      const r = await ai!.models.generateContent({
+        model: modelo,
+        contents,
+        config: { abortSignal: AbortSignal.timeout(25_000), ...config },
+      });
+      return {
+        teste,
+        modelo,
+        ok: true,
+        ms: Math.round(performance.now() - inicio),
+        detalhe: (r.text ?? "").replace(/\s+/g, " ").slice(0, 160),
+      };
+    } catch (erro) {
+      return {
+        teste,
+        modelo,
+        ok: false,
+        status: (erro as { status?: number })?.status,
+        ms: Math.round(performance.now() - inicio),
+        detalhe: `${(erro as Error)?.name ?? ""} ${detalheGoogle(erro)}`.trim(),
+      };
+    }
+  }
+
+  const completo = {
+    systemInstruction: INSTRUCAO_SISTEMA,
+    temperature: 0.2,
+    responseMimeType: "application/json",
+    responseJsonSchema: jsonSchemaGemini,
+  };
+  return [
+    await medir("1. Chamada simples", principal, {}, "Responda apenas: ok"),
+    await medir("2. Chamada simples (reserva)", reserva, {}, "Responda apenas: ok"),
+    await medir("3. Com JSON e schema", principal, completo, mensagemExemplo),
+    await medir("4. Com JSON, schema e raciocínio baixo", principal, {
+      ...completo,
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+    }, mensagemExemplo),
+    await medir("5. Com JSON e schema (reserva)", reserva, completo, mensagemExemplo),
+  ];
 }
