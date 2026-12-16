@@ -106,9 +106,11 @@ export async function POST(request: Request) {
       chaveInvalida(erro)
         ? "Chave da IA inválida. Confira a GEMINI_API_KEY no arquivo .env.local (ou na Vercel) e reinicie o servidor."
         : status === 429
-        ? "Cota gratuita da IA esgotada no momento. Tente mais tarde ou crie a tarefa manualmente."
+        ? "Limite do plano gratuito da IA atingido (muitas análises em pouco tempo). Aguarde cerca de 1 minuto e tente de novo, ou crie a tarefa manualmente."
         : status === 400 || status === 404
           ? `A IA recusou a requisição (erro ${status}): ${detalheGoogle(erro) || "verifique GEMINI_MODEL e a chave"}.`
+          : status === 503
+            ? "Os modelos de IA do Google estão sobrecarregados agora. Aguarde alguns segundos e tente de novo."
           : status === 401 || status === 403
             ? "Chave da IA inválida ou sem permissão."
             : `Não foi possível falar com a IA agora${status ? ` (erro ${status} do Gemini)` : ""}. Tente de novo em instantes.`;

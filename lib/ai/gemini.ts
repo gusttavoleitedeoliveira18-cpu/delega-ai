@@ -96,31 +96,46 @@ async function chamar(ai: GoogleGenAI, modelo: string, mensagem: string, tempoMs
 /**
  * Chama o Gemini e devolve o texto JSON bruto (validado depois com zod) e o modelo
  * que respondeu. Se o principal falhar, tenta os modelos reserva, em ordem, até o
- * tempo total acabar. Se todos falharem, lança o erro do modelo principal.
+ * tempo total acabar. Se todos falharem, lança o erro que melhor explica a falha.
  */
+/** Modelos que o Google disse não existir (404) para esta chave: não são tentados de novo. */
+const modelosIndisponiveis = new Set<string>();
+
+/** Quanto mais útil para o usuário, maior: cota e sobrecarga explicam mais do que "modelo não encontrado". */
+function relevancia(erro: unknown) {
+  const status = (erro as { status?: number })?.status;
+  if (status === 429) return 4;
+  if (status !== undefined && status >= 500) return 3;
+  if (erro instanceof Error && (erro.name === "TimeoutError" || erro.name === "AbortError")) return 2;
+  if (status === 404) return 0;
+  return 1;
+}
+
 export async function gerarAnaliseBruta(mensagem: string): Promise<{ texto: string; modelo: string }> {
   const ai = obterCliente();
   if (!ai) throw new ErroConfiguracao("GEMINI_API_KEY não configurada no servidor.");
 
   const inicio = Date.now();
-  const modelos = [modeloConfigurado(), ...modelosReserva()];
-  let primeiroErro: unknown;
-  for (const modelo of modelos) {
+  const todos = [modeloConfigurado(), ...modelosReserva()];
+  const modelos = todos.filter((m) => !modelosIndisponiveis.has(m));
+  let erroMostrado: unknown;
+  for (const modelo of modelos.length ? modelos : todos) {
     const restante = TEMPO_TOTAL_MS - (Date.now() - inicio);
     if (restante < 3_000) break;
     try {
       const texto = await chamar(ai, modelo, mensagem, Math.min(restante, TEMPO_TENTATIVA_MS));
       return { texto, modelo };
     } catch (erro) {
-      primeiroErro ??= erro;
       const status = (erro as { status?: number })?.status;
+      if (status === 404) modelosIndisponiveis.add(modelo);
+      if (erroMostrado === undefined || relevancia(erro) > relevancia(erroMostrado)) erroMostrado = erro;
       console.warn(
         `[analisar] modelo ${modelo} falhou (${status ?? (erro as Error)?.name ?? "erro"}): ${detalheGoogle(erro)}`,
       );
       if (!valeTentarReserva(erro)) break;
     }
   }
-  throw primeiroErro;
+  throw erroMostrado;
 }
 
 /* ---------- Diagnóstico (só em desenvolvimento) ---------- */
