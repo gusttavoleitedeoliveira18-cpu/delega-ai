@@ -16,7 +16,7 @@ cp .env.example .env.local
 ```
 GEMINI_API_KEY=sua_chave_aqui
 GEMINI_MODEL=nome-do-modelo-do-ai-studio
-GEMINI_MODEL_RESERVA=gemini-3.5-flash-lite,gemini-2.5-flash-lite
+GEMINI_MODEL_RESERVA=gemini-3.1-flash-lite,gemini-3.5-flash,gemini-flash-lite-latest
 ```
 
 5. Rode localmente e faça uma análise de teste:
@@ -53,7 +53,7 @@ git push -u origin main
 3. Antes de clicar em Deploy, abra **Environment Variables** e adicione:
    - `GEMINI_API_KEY` = sua chave (marque *Production* e *Preview*)
    - `GEMINI_MODEL` = o mesmo modelo usado localmente
-   - `GEMINI_MODEL_RESERVA` = `gemini-3.5-flash-lite,gemini-2.5-flash-lite` (opcional; tentados em ordem se o principal falhar)
+   - `GEMINI_MODEL_RESERVA` = `gemini-3.1-flash-lite,gemini-3.5-flash,gemini-flash-lite-latest` (opcional; tentados em ordem se o principal falhar)
 4. Clique em **Deploy**. Ao terminar, a Vercel mostra a URL pública (ex.: `https://delega-ai-xxxx.vercel.app`).
 5. Se mudar alguma variável depois, faça **Redeploy** (Deployments → ⋯ → Redeploy) para ela valer.
 

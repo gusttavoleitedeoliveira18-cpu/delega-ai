@@ -4,12 +4,13 @@ import { INSTRUCAO_SISTEMA } from "./prompt";
 import { jsonSchemaGemini } from "./schema";
 
 /**
- * Modelo principal padrão. Decisão de implementação: um modelo estável costuma ter
- * menos fila no plano gratuito do que o lançamento mais recente.
+ * Modelo principal padrão. Decisão de implementação: o Google indica o gemini-3.5-flash-lite
+ * para contas novas (o 2.5 não está mais disponível para elas), e a versão "lite" é a mais
+ * rápida e com menos fila no plano gratuito.
  */
-export const MODELO_PADRAO = "gemini-2.5-flash";
+export const MODELO_PADRAO = "gemini-3.5-flash-lite";
 /** Tentados em ordem quando o principal falha (sobrecarga, cota, demora ou nome inválido). */
-export const MODELOS_RESERVA_PADRAO = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+export const MODELOS_RESERVA_PADRAO = ["gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest"];
 /** Tempo total da análise (a rota tem 30 s) e limite de cada tentativa. */
 const TEMPO_TOTAL_MS = 27_000;
 const TEMPO_TENTATIVA_MS = 12_000;
@@ -38,7 +39,6 @@ export function modelosReserva() {
 /** Raciocínio reduzido: basta para esta tarefa e deixa a resposta mais rápida. */
 function configRaciocinio(modelo: string) {
   if (modelo.startsWith("gemini-3")) return { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } };
-  if (modelo.startsWith("gemini-2.5-flash")) return { thinkingConfig: { thinkingBudget: 0 } };
   return {};
 }
 
@@ -57,7 +57,10 @@ export function detalheGoogle(erro: unknown) {
   } catch {
     /* mantém o texto original */
   }
-  return texto.replace(/\s+/g, " ").trim().slice(0, 220);
+  texto = texto.replace(/\s+/g, " ").trim();
+  if (texto.length <= 220) return texto;
+  const corte = texto.lastIndexOf(". ", 220);
+  return corte > 60 ? texto.slice(0, corte + 1) : `${texto.slice(0, 217)}...`;
 }
 
 /** O Gemini responde 400 (e não 401) quando a chave é inválida. */
@@ -133,8 +136,6 @@ export interface ResultadoTeste {
 
 /** Modelos testados no diagnóstico (nomes que aparecem no AI Studio). */
 const MODELOS_DIAGNOSTICO = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
   "gemini-3.5-flash",
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
