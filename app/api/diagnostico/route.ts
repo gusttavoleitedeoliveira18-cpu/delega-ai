@@ -1,5 +1,5 @@
 import { NextResponse, connection } from "next/server";
-import { ErroConfiguracao, diagnosticarGemini, modeloConfigurado } from "@/lib/ai/gemini";
+import { ErroConfiguracao, diagnosticarGemini, modeloConfigurado, modelosReserva } from "@/lib/ai/gemini";
 import { montarMensagem } from "@/lib/ai/prompt";
 import { diaDaSemana, hojeISO } from "@/lib/datas";
 
@@ -19,7 +19,7 @@ export async function GET() {
     chaveEncontrada: chave.length > 0,
     chaveComeco: chave ? `${chave.slice(0, 4)}… (${chave.length} caracteres)` : "",
     modelo: modeloConfigurado(),
-    modeloReserva: process.env.GEMINI_MODEL_RESERVA?.trim() || "gemini-flash-lite-latest (padrão)",
+    modelosReserva: modelosReserva(),
   };
   const hoje = hojeISO();
   const mensagem = montarMensagem({

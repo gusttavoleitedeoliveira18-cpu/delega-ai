@@ -16,7 +16,7 @@ cp .env.example .env.local
 ```
 GEMINI_API_KEY=sua_chave_aqui
 GEMINI_MODEL=nome-do-modelo-do-ai-studio
-GEMINI_MODEL_RESERVA=gemini-flash-lite-latest
+GEMINI_MODEL_RESERVA=gemini-3.5-flash-lite,gemini-2.5-flash-lite
 ```
 
 5. Rode localmente e faça uma análise de teste:
@@ -53,7 +53,7 @@ git push -u origin main
 3. Antes de clicar em Deploy, abra **Environment Variables** e adicione:
    - `GEMINI_API_KEY` = sua chave (marque *Production* e *Preview*)
    - `GEMINI_MODEL` = o mesmo modelo usado localmente
-   - `GEMINI_MODEL_RESERVA` = `gemini-flash-lite-latest` (opcional; é usado se o principal falhar)
+   - `GEMINI_MODEL_RESERVA` = `gemini-3.5-flash-lite,gemini-2.5-flash-lite` (opcional; tentados em ordem se o principal falhar)
 4. Clique em **Deploy**. Ao terminar, a Vercel mostra a URL pública (ex.: `https://delega-ai-xxxx.vercel.app`).
 5. Se mudar alguma variável depois, faça **Redeploy** (Deployments → ⋯ → Redeploy) para ela valer.
 
@@ -86,6 +86,6 @@ curl -s -o NUL -w "codigo %{http_code} tempo %{time_total}s" --max-time 15 https
 
 Uma resposta `codigo 403` ou `400` em poucos segundos indica que a rede alcança o Gemini. Já `codigo 000` ou uma espera de 15 s indicam que a rede está bloqueando o Gemini. Nesse caso, o servidor da Vercel (na nuvem) não sofre esse bloqueio.
 
-**Modelo reserva (decisão de implementação):** se o modelo principal falhar por sobrecarga, cota, demora ou nome inválido, o servidor tenta uma vez o modelo de `GEMINI_MODEL_RESERVA`. O Histórico da IA registra qual modelo respondeu.
+**Modelo reserva (decisão de implementação):** se o modelo principal falhar por sobrecarga, cota, demora ou nome inválido, o servidor tenta, em ordem, os modelos de `GEMINI_MODEL_RESERVA`. O Histórico da IA registra qual modelo respondeu.
 
 **Diagnóstico da IA (só com `npm run dev`):** abra http://localhost:3000/api/diagnostico. A página faz 5 chamadas pequenas ao Gemini (simples, reserva, com schema, com raciocínio baixo) e mostra, para cada uma, se funcionou, o tempo e a mensagem do Google. A chave não aparece, só os 4 primeiros caracteres. Na versão publicada, essa página responde 404.

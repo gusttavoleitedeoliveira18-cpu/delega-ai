@@ -3,19 +3,24 @@ import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { INSTRUCAO_SISTEMA } from "./prompt";
 import { jsonSchemaGemini } from "./schema";
 
-export const MODELO_PADRAO = "gemini-3.8-flash";
-/** Usado quando o modelo principal falha (sobrecarga, cota, demora ou nome inválido). */
-export const MODELO_RESERVA_PADRAO = "gemini-flash-lite-latest";
-/** Limites por tentativa: a soma fica abaixo dos 30 s da rota. */
-const TEMPO_PRINCIPAL_MS = 15_000;
-const TEMPO_RESERVA_MS = 12_000;
+/**
+ * Modelo principal padrão. Decisão de implementação: um modelo estável costuma ter
+ * menos fila no plano gratuito do que o lançamento mais recente.
+ */
+export const MODELO_PADRAO = "gemini-2.5-flash";
+/** Tentados em ordem quando o principal falha (sobrecarga, cota, demora ou nome inválido). */
+export const MODELOS_RESERVA_PADRAO = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+/** Tempo total da análise (a rota tem 30 s) e limite de cada tentativa. */
+const TEMPO_TOTAL_MS = 27_000;
+const TEMPO_TENTATIVA_MS = 12_000;
 
 let cliente: GoogleGenAI | null = null;
 
 function obterCliente() {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
-  cliente ??= new GoogleGenAI({ apiKey });
+  // v1beta: é a versão que lista todos os modelos do AI Studio (a v1 não reconhece alguns nomes).
+  cliente ??= new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
   return cliente;
 }
 
@@ -23,8 +28,18 @@ export function modeloConfigurado() {
   return process.env.GEMINI_MODEL?.trim() || MODELO_PADRAO;
 }
 
-function modeloReserva() {
-  return process.env.GEMINI_MODEL_RESERVA?.trim() || MODELO_RESERVA_PADRAO;
+/** GEMINI_MODEL_RESERVA aceita um ou mais modelos separados por vírgula. */
+export function modelosReserva() {
+  const env = process.env.GEMINI_MODEL_RESERVA?.split(",").map((m) => m.trim()).filter(Boolean);
+  const lista = env?.length ? env : MODELOS_RESERVA_PADRAO;
+  return lista.filter((m) => m !== modeloConfigurado());
+}
+
+/** Raciocínio reduzido: basta para esta tarefa e deixa a resposta mais rápida. */
+function configRaciocinio(modelo: string) {
+  if (modelo.startsWith("gemini-3")) return { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } };
+  if (modelo.startsWith("gemini-2.5-flash")) return { thinkingConfig: { thinkingBudget: 0 } };
+  return {};
 }
 
 export class ErroConfiguracao extends Error {}
@@ -59,7 +74,7 @@ function valeTentarReserva(erro: unknown) {
   return status === 400 || status === 404 || status === 429 || status >= 500;
 }
 
-async function chamar(ai: GoogleGenAI, modelo: string, mensagem: string, tempoMs: number, comRaciocinioBaixo: boolean) {
+async function chamar(ai: GoogleGenAI, modelo: string, mensagem: string, tempoMs: number) {
   const resposta = await ai.models.generateContent({
     model: modelo,
     contents: mensagem,
@@ -69,9 +84,7 @@ async function chamar(ai: GoogleGenAI, modelo: string, mensagem: string, tempoMs
       responseMimeType: "application/json",
       responseJsonSchema: jsonSchemaGemini,
       abortSignal: AbortSignal.timeout(tempoMs),
-      // Modelos Gemini 3 "pensam" antes de responder; um raciocínio baixo basta
-      // para esta tarefa e deixa a resposta bem mais rápida.
-      ...(comRaciocinioBaixo ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+      ...configRaciocinio(modelo),
     },
   });
   return resposta.text ?? "";
@@ -79,32 +92,32 @@ async function chamar(ai: GoogleGenAI, modelo: string, mensagem: string, tempoMs
 
 /**
  * Chama o Gemini e devolve o texto JSON bruto (validado depois com zod) e o modelo
- * que respondeu. Se o modelo principal falhar, tenta uma vez o modelo reserva.
+ * que respondeu. Se o principal falhar, tenta os modelos reserva, em ordem, até o
+ * tempo total acabar. Se todos falharem, lança o erro do modelo principal.
  */
 export async function gerarAnaliseBruta(mensagem: string): Promise<{ texto: string; modelo: string }> {
   const ai = obterCliente();
   if (!ai) throw new ErroConfiguracao("GEMINI_API_KEY não configurada no servidor.");
 
-  const principal = modeloConfigurado();
-  try {
-    const texto = await chamar(ai, principal, mensagem, TEMPO_PRINCIPAL_MS, principal.startsWith("gemini-3"));
-    return { texto, modelo: principal };
-  } catch (erro) {
-    const reserva = modeloReserva();
-    if (reserva === principal || !valeTentarReserva(erro)) throw erro;
-    const status = (erro as { status?: number })?.status;
-    console.warn(
-      `[analisar] modelo ${principal} falhou (${status ?? (erro as Error)?.name ?? "erro"}): ${detalheGoogle(erro)}. Tentando ${reserva}.`,
-    );
+  const inicio = Date.now();
+  const modelos = [modeloConfigurado(), ...modelosReserva()];
+  let primeiroErro: unknown;
+  for (const modelo of modelos) {
+    const restante = TEMPO_TOTAL_MS - (Date.now() - inicio);
+    if (restante < 3_000) break;
     try {
-      const texto = await chamar(ai, reserva, mensagem, TEMPO_RESERVA_MS, false);
-      return { texto, modelo: reserva };
-    } catch (erroReserva) {
-      // Os dois falharam: devolve o erro do modelo principal, que é o configurado.
-      console.warn(`[analisar] reserva ${reserva} também falhou: ${detalheGoogle(erroReserva)}`);
-      throw erro;
+      const texto = await chamar(ai, modelo, mensagem, Math.min(restante, TEMPO_TENTATIVA_MS));
+      return { texto, modelo };
+    } catch (erro) {
+      primeiroErro ??= erro;
+      const status = (erro as { status?: number })?.status;
+      console.warn(
+        `[analisar] modelo ${modelo} falhou (${status ?? (erro as Error)?.name ?? "erro"}): ${detalheGoogle(erro)}`,
+      );
+      if (!valeTentarReserva(erro)) break;
     }
   }
+  throw primeiroErro;
 }
 
 /* ---------- Diagnóstico (só em desenvolvimento) ---------- */
@@ -118,12 +131,27 @@ export interface ResultadoTeste {
   detalhe: string;
 }
 
-/** Faz chamadas pequenas para isolar o motivo de uma falha (modelo, schema, raciocínio). */
+/** Modelos testados no diagnóstico (nomes que aparecem no AI Studio). */
+const MODELOS_DIAGNOSTICO = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+  "gemini-flash-latest",
+  "gemini-flash-lite-latest",
+];
+
+/**
+ * 1) Chamada simples em vários modelos, em paralelo, para ver quais respondem e em quanto tempo.
+ * 2) Chamada completa (JSON + schema + raciocínio reduzido), igual à do app, nos modelos configurados.
+ */
 export async function diagnosticarGemini(mensagemExemplo: string): Promise<ResultadoTeste[]> {
   const ai = obterCliente();
   if (!ai) throw new ErroConfiguracao("GEMINI_API_KEY não configurada no servidor.");
-  const principal = modeloConfigurado();
-  const reserva = modeloReserva();
 
   async function medir(teste: string, modelo: string, config: Record<string, unknown>, contents: string) {
     const inicio = performance.now();
@@ -131,14 +159,14 @@ export async function diagnosticarGemini(mensagemExemplo: string): Promise<Resul
       const r = await ai!.models.generateContent({
         model: modelo,
         contents,
-        config: { abortSignal: AbortSignal.timeout(25_000), ...config },
+        config: { abortSignal: AbortSignal.timeout(20_000), ...config },
       });
       return {
         teste,
         modelo,
         ok: true,
         ms: Math.round(performance.now() - inicio),
-        detalhe: (r.text ?? "").replace(/\s+/g, " ").slice(0, 160),
+        detalhe: (r.text ?? "").replace(/\s+/g, " ").slice(0, 120),
       };
     } catch (erro) {
       return {
@@ -147,25 +175,24 @@ export async function diagnosticarGemini(mensagemExemplo: string): Promise<Resul
         ok: false,
         status: (erro as { status?: number })?.status,
         ms: Math.round(performance.now() - inicio),
-        detalhe: `${(erro as Error)?.name ?? ""} ${detalheGoogle(erro)}`.trim(),
+        detalhe: `${(erro as Error)?.name ?? ""} ${detalheGoogle(erro)}`.trim().slice(0, 160),
       };
     }
   }
 
-  const completo = {
+  const simples = await Promise.all(
+    MODELOS_DIAGNOSTICO.map((m) => medir("simples", m, configRaciocinio(m), "Responda apenas: ok")),
+  );
+  const completo = (m: string) => ({
     systemInstruction: INSTRUCAO_SISTEMA,
     temperature: 0.2,
     responseMimeType: "application/json",
     responseJsonSchema: jsonSchemaGemini,
-  };
-  return [
-    await medir("1. Chamada simples", principal, {}, "Responda apenas: ok"),
-    await medir("2. Chamada simples (reserva)", reserva, {}, "Responda apenas: ok"),
-    await medir("3. Com JSON e schema", principal, completo, mensagemExemplo),
-    await medir("4. Com JSON, schema e raciocínio baixo", principal, {
-      ...completo,
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-    }, mensagemExemplo),
-    await medir("5. Com JSON e schema (reserva)", reserva, completo, mensagemExemplo),
-  ];
+    ...configRaciocinio(m),
+  });
+  const configurados = [modeloConfigurado(), ...modelosReserva()];
+  const completos = await Promise.all(
+    configurados.map((m) => medir("completo (igual ao app)", m, completo(m), mensagemExemplo)),
+  );
+  return [...completos, ...simples.sort((a, b) => Number(b.ok) - Number(a.ok) || a.ms - b.ms)];
 }
