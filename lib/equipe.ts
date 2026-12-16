@@ -7,7 +7,7 @@ import type { Funcionario } from "./tipos";
 export const EQUIPE: Funcionario[] = [
   {
     id: "f1",
-    nome: "Mateus Vieira",
+    nome: "Matheus Vieira",
     iniciais: "MV",
     funcao: "Vendas externas",
     habilidades: ["Negociação", "Visitas a clientes", "Prospecção", "Propostas comerciais"],
