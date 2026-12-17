@@ -75,7 +75,7 @@ export function BarraCarga({ abertas, compacta = false }: { abertas: number; com
         aria-valuemin={0}
         aria-valuemax={CARGA_REFERENCIA}
         aria-valuenow={Math.min(abertas, CARGA_REFERENCIA)}
-        aria-valuetext={`${abertas} tarefas abertas, carga ${nivel.rotulo.toLowerCase()}`}
+        aria-valuetext={`${abertas} ${abertas === 1 ? "tarefa aberta" : "tarefas abertas"}, carga ${nivel.rotulo.toLowerCase()}`}
         className="block h-2 w-full overflow-hidden rounded-full bg-muted"
       >
         <span className={cn("block h-full rounded-full transition-[width] duration-500", cor)} style={{ width: `${Math.max(pct, 4)}%` }} />

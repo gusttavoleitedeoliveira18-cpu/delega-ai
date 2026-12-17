@@ -180,12 +180,12 @@ function MenuUsuario() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Conta: ${nome}`}
           className="flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-accent data-[state=open]:bg-accent sm:rounded-xl sm:pr-3"
         >
           {funcionario ? <Avatar funcionario={funcionario} tamanho="sm" className="size-8" /> : <AvatarGestor />}
-          <span className="hidden text-left leading-tight sm:block">
-            <span className="block text-sm font-medium">{nome}</span>
+          {/* O texto é o nome acessível do botão; no celular fica só para leitores de tela. */}
+          <span className="sr-only text-left leading-tight sm:not-sr-only sm:block">
+            <span className="block text-sm font-medium">{nome}</span>{" "}
             <span className="block max-w-44 truncate text-xs text-muted-foreground">{papel}</span>
           </span>
           <ChevronDown className="hidden size-4 text-muted-foreground sm:block" aria-hidden="true" />

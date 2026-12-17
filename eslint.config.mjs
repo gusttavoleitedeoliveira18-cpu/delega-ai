@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Scripts de teste (Playwright, CommonJS) guardados como evidência:
+    "docs/evidencias/**",
   ]),
 ]);
 
