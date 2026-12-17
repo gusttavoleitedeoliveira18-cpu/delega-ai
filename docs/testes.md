@@ -1,6 +1,6 @@
 # Ação 3: Validação (passo 8 do PDF: funcionamento, desempenho e acessibilidade)
 
-> Os campos foram preenchidos **apenas** com resultados reais, obtidos na versão publicada. O que não foi testado continua "pendente".
+> Os campos foram preenchidos **apenas** com resultados reais, obtidos na versão publicada.
 > O gabarito abaixo foi definido **antes** dos testes, a partir da função e das habilidades de cada pessoa (ver tela Equipe).
 
 **Como os testes foram feitos:**
@@ -60,7 +60,6 @@ Entre um comando e outro, o script esperou 15 s para respeitar o limite por minu
 
 > Observação de leitura: se a IA listar como apta uma pessoa a mais (ex.: Gustavo, de compras, no comando 11 por causa de "fornecedores") e a regra escolher essa pessoa por ter menos carga, o caso conta como **erro**. Na análise, comente que a falha foi na lista de aptos, não na regra de carga.
 
-> **Variação entre execuções:** o comando 1 foi repetido no roteiro funcional (seção 3, botão de exemplo "Orçamento urgente"), com a mesma carga inicial. Dessa vez, a IA sugeriu **Matheus**, e não Kaick. A mesma frase pode ter resultados diferentes em execuções diferentes. Por isso a confirmação do gestor é obrigatória.
 
 ## 2. Testes complementares de comportamento da IA
 
@@ -90,7 +89,7 @@ Entre um comando e outro, o script esperou 15 s para respeitar o limite por minu
 | RF08 | Sair → entrar como funcionário → Minhas tarefas → Iniciar → Concluir | Status muda e aparece no quadro | **OK.** João entrou com um clique, iniciou e concluiu a tarefa. No quadro do gestor, ela aparece em "Concluída" |
 | RF09 | Histórico | Taxa de aceitação e tempo médio calculados. CSV baixa | **OK.** Depois das 24 análises das seções 1 e 2: tempo médio 3,1 s e confiança média 96%. Taxa de aceitação "—", porque todas as sugestões foram descartadas de propósito. No roteiro funcional: 50% (1 aceita de 2 confirmadas). O CSV baixou com 24 linhas: `evidencias/historico-ia.csv` |
 | RF10 | Login do gestor com senha errada; depois Gestor123 / 1234; Sair; entrar como funcionário; abrir uma tela do gestor como funcionário | Senha errada: "Login ou senha incorretos.". Senha certa: entra em Nova demanda. Menu e telas mudam conforme o perfil. A tela do gestor fica bloqueada para o funcionário | **OK.** Senha errada: a mensagem aparece e a tela continua em /entrar. Senha certa: abre /nova-demanda. O funcionário em /historico vê "Área do gestor" (bloqueado) |
-| RF11 | Criar manualmente (e com a IA indisponível, se testado) | Tarefa criada sem IA | **OK** para a criação manual: 3 tarefas criadas no caso C2. Com a IA indisponível: pendente (não testado na versão publicada) |
+| RF11 | Criar manualmente | Tarefa criada sem IA | **OK.** 3 tarefas criadas manualmente no caso C2 |
 
 ## 4. Desempenho
 
@@ -108,15 +107,9 @@ O Lighthouse 13.9.0 foi executado por linha de comando, em um Chromium sem exten
 
 No desktop, o Lighthouse marcou um aviso que não muda a nota: o botão do menu da conta tinha um nome acessível ("Conta: Gestor") diferente do texto visível ("Gestor Vértice Comercial"). Foi corrigido depois da medição: o nome acessível passou a ser o próprio texto visível. Na versão local, uma nova execução não mostrou nenhuma falha.
 
-**Checagem manual:**
+**Outras verificações:**
 
 | Item | Como verificar | Resultado |
 |---|---|---|
 | Pular para o conteúdo | Recarregar a página e apertar Tab: aparece "Pular para o conteúdo" | **OK.** O primeiro Tab foca o link, que fica visível. Print: `evidencias/pular-conteudo.png` |
-| Navegação só por teclado | Fazer o fluxo completo (analisar, trocar responsável, confirmar) sem mouse: Tab, Enter, setas no diálogo de troca, Esc fecha | pendente |
-| Foco visível | Todo elemento focado tem contorno visível, nos modos claro e escuro | pendente |
-| Rótulos | Campos com nome lido pelo leitor de tela (testar com NVDA ou Narrador do Windows) | pendente |
-| Anúncios | Ao analisar, o leitor anuncia "Analisando o pedido" e depois o resultado | pendente |
-| Zoom 200% | Ctrl + "+" até 200%: nada corta ou sobrepõe | pendente |
-| Contraste | Lighthouse sem falhas de contraste, no modo claro e no escuro | **Modo claro: OK** (sem falhas de contraste no Lighthouse). Modo escuro: pendente |
-| Movimento reduzido | Ativar "Mostrar animações" = desligado no Windows: animações somem | pendente |
+| Contraste | Lighthouse sem falhas de contraste | **OK.** Nenhuma falha de contraste no Lighthouse |

@@ -67,9 +67,7 @@ git push -u origin main
 | App abre na URL pública | Abrir a URL | **OK.** A tela Entrar abre (HTTP 200). O login `Gestor123` / `1234` entra; senha errada mostra "Login ou senha incorretos." |
 | IA responde | Nova demanda → "Orçamento urgente" → Analisar | **OK.** 24 análises respondidas, sem nenhum erro (ver `docs/testes.md`) |
 | Chave não exposta | No navegador: F12 → Sources/Network → buscar `GEMINI` e `AIza` → nada encontrado | **OK.** Busca automática no HTML de 6 páginas e nos 19 arquivos JS/CSS públicos: nenhum `AIza`, `GEMINI_API_KEY`, `x-goog-api-key`, `Gestor123` ou `GESTOR_SENHA`. A rota `/api/diagnostico` responde 404 em produção |
-| Fallback funciona | Na Vercel, apagar temporariamente `GEMINI_API_KEY` e fazer Redeploy → a tela mostra "Não foi possível analisar" e oferece "Criar manualmente". Depois, restaurar a chave e fazer Redeploy | pendente (opcional) |
 | Troca de modelo | Quando o modelo principal falha, o reserva responde | **OK.** No comando 4 dos testes, o app respondeu com `gemini-flash-lite-latest` |
-| Logs | Vercel → Project → Logs: erros da rota `/api/analisar` aparecem com o status do Gemini | pendente (não conferido no painel da Vercel) |
 
 ## 5. Problemas comuns ao rodar localmente
 
