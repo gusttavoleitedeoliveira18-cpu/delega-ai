@@ -66,6 +66,6 @@
 | Ação 1 | Planejamento validado | 0,5 dia | Concluída |
 | Ação 2 | Aplicação funcional com integração real com a IA | 2–3 dias | Concluída |
 | Ação 3 | GitHub, Vercel e validação (funcionamento, desempenho, acessibilidade) | 1 dia | Concluída (testes manuais de acessibilidade pendentes; ver `docs/testes.md`) |
-| Ação 4 | Documento técnico em PDF com evidências | 1 dia | Concluída (PDF entregue no AVA, fora do repositório) |
+| Ação 4 | Documento técnico em PDF com evidências | 1 dia | Concluída (o PDF vai no envio do AVA e não fica no repositório) |
 | Ação 5 | Roteiro de apresentação | 0,5 dia | Pendente (formato a confirmar com o docente) |
 | Ação 6 | Envio no AVA: link da aplicação, link do repositório e `gustavoleitedeoliveira_desafiosprint08.pdf` | — | Pendente |
