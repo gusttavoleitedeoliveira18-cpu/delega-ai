@@ -73,7 +73,7 @@ flowchart LR
 - Critérios de escolha: aptidão por função e habilidades (julgada pela IA) e, entre os aptos, menor carga de trabalho (aplicada pelo código). Nomes e dados pessoais **não** são enviados ao modelo.
 - Somente dados fictícios: o plano gratuito do Gemini pode usar os dados enviados para melhorar os produtos do Google.
 - Histórico de todas as análises (inclusive erros e pedidos incompletos) para auditoria, exportável em CSV.
-- Proteções: limite de 500 caracteres por comando, limite de 10 análises por minuto por IP, tempo limite de 20 s, validação de schema e instrução contra comandos que tentem mudar as regras.
+- Proteções: limite de 500 caracteres por comando, limite de 10 análises por minuto por IP, tempo limite de 27 s no total (12 s por tentativa, com até 3 modelos reserva), validação de schema e instrução contra comandos que tentem mudar as regras.
 
 ## Limitações conhecidas
 

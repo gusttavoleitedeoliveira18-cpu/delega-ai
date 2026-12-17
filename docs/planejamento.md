@@ -42,7 +42,7 @@
 | ID | Requisito |
 |---|---|
 | RNF01 Segurança | Chave da IA só no servidor (variável de ambiente), fora do repositório e do código do navegador |
-| RNF02 Confiabilidade | Saída da IA validada (zod), id de funcionário conferido, tempo limite de 20 s, erro tratado com alternativa manual |
+| RNF02 Confiabilidade | Saída da IA validada (zod), id de funcionário conferido, tempo limite de 27 s no total (12 s por tentativa, com modelos reserva), erro tratado com alternativa manual |
 | RNF03 Desempenho | Meta: Lighthouse Performance ≥ 90 (desktop). Tempo médio da IA medido e registrado |
 | RNF04 Acessibilidade | Meta: Lighthouse Accessibility ≥ 95. Foco visível, teclado, rótulos, contraste AA, movimento reduzido |
 | RNF05 Usabilidade | Visual de produto SaaS, responsivo (celular a desktop) e modo escuro |
@@ -64,8 +64,8 @@
 | Etapa | Entregável | Duração estimada | Situação |
 |---|---|---|---|
 | Ação 1 | Planejamento validado | 0,5 dia | Concluída |
-| Ação 2 | Aplicação funcional com integração real com a IA | 2–3 dias | Código concluído; teste com chave real pendente |
-| Ação 3 | GitHub, Vercel e validação (funcionamento, desempenho, acessibilidade) | 1 dia | Pendente |
-| Ação 4 | Documento técnico em PDF com evidências | 1 dia | Pendente |
+| Ação 2 | Aplicação funcional com integração real com a IA | 2–3 dias | Concluída |
+| Ação 3 | GitHub, Vercel e validação (funcionamento, desempenho, acessibilidade) | 1 dia | Concluída (testes manuais de acessibilidade pendentes; ver `docs/testes.md`) |
+| Ação 4 | Documento técnico em PDF com evidências | 1 dia | Concluída (PDF entregue no AVA, fora do repositório) |
 | Ação 5 | Roteiro de apresentação | 0,5 dia | Pendente (formato a confirmar com o docente) |
 | Ação 6 | Envio no AVA: link da aplicação, link do repositório e `gustavoleitedeoliveira_desafiosprint08.pdf` | — | Pendente |
