@@ -122,4 +122,3 @@ Passo a passo completo em [`docs/implantacao.md`](docs/implantacao.md).
 - [`docs/implantacao.md`](docs/implantacao.md): Ação 3 (ambiente, publicação e variáveis)
 - [`docs/testes.md`](docs/testes.md): Ação 3 (validação de funcionamento, desempenho e acessibilidade na versão publicada: 15/15 acertos, tempo médio da IA 3,1 s, Lighthouse desktop 100)
 - [`docs/evidencias/`](docs/evidencias/): prints, CSV do histórico, relatórios do Lighthouse e scripts usados nos testes
-- [`docs/apresentacao.md`](docs/apresentacao.md): Ação 5 (roteiro da apresentação, cerca de 10 minutos, com a demonstração ao vivo)
