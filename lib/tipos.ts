@@ -37,6 +37,12 @@ export interface Funcionario {
   habilidades: string[];
   /** classe de cor do avatar */
   cor: string;
+  /** login de acesso (fictício) */
+  login: string;
+  /** e-mail corporativo (fictício) */
+  email: string;
+  /** mês/ano de entrada na empresa (fictício), AAAA-MM */
+  desde: string;
 }
 
 export interface Tarefa {
@@ -52,6 +58,18 @@ export interface Tarefa {
   origem: "ia" | "manual";
   criadaEm: string;
   atualizadaEm: string;
+  /** Checklist montado pelo colaborador (ou pelo gestor). */
+  checklist?: ItemChecklist[];
+  /** Links de arquivos (ex.: Google Drive). Os arquivos não ficam no app. */
+  anexos?: LinkAnexo[];
+  /** Detalhes, comentários e ações registradas na tarefa (mais recente no fim). */
+  eventos?: EventoTarefa[];
+  /** Preenchido enquanto a tarefa está bloqueada. */
+  bloqueio?: { motivo: string; em: string };
+  /** Pedido de novo prazo aguardando o gestor. */
+  pedidoPrazo?: PedidoPrazo;
+  /** Preenchido quando o colaborador devolve a tarefa; some quando o gestor reatribui. */
+  devolucao?: { motivo: string; em: string; porId: string };
 }
 
 export type DecisaoGestor = "pendente" | "aceitou" | "trocou" | "descartou";
@@ -78,3 +96,111 @@ export interface RegistroIA {
 }
 
 export type Perfil = "gestor" | string;
+
+/* ---------------- Perfis, acessos e colaboração ---------------- */
+
+/** Dados do perfil que o próprio colaborador mantém. */
+export interface PerfilColaborador {
+  /** "Sobre mim": texto livre do colaborador (até 400 caracteres). */
+  sobre: string;
+  /** Telefone ou ramal (até 30 caracteres). */
+  telefone: string;
+  /** Habilidades sugeridas pelo colaborador e aprovadas pelo gestor (entram na análise da IA). */
+  habilidadesAprovadas: string[];
+}
+
+export type SituacaoSenha = "padrao" | "temporaria" | "definida";
+
+export const SITUACAO_SENHA_ROTULO: Record<SituacaoSenha, string> = {
+  padrao: "Senha inicial da demonstração",
+  temporaria: "Senha temporária (troca obrigatória)",
+  definida: "Senha definida pelo colaborador",
+};
+
+/** Credencial de um colaborador. A senha nunca é guardada: só o hash SHA-256 com sal. */
+export interface Credencial {
+  hash: string;
+  situacao: SituacaoSenha;
+  alteradaEm?: string;
+}
+
+export type TipoAcesso = "login" | "entrar_como" | "senha_redefinida" | "senha_alterada" | "falha_login";
+
+export const TIPO_ACESSO_ROTULO: Record<TipoAcesso, string> = {
+  login: "Entrou",
+  entrar_como: "Gestor entrou como",
+  senha_redefinida: "Gestor redefiniu a senha",
+  senha_alterada: "Colaborador alterou a senha",
+  falha_login: "Tentativa com senha errada",
+};
+
+export interface RegistroAcesso {
+  id: string;
+  em: string;
+  /** "gestor" ou id do funcionário a que o registro se refere */
+  perfil: Perfil;
+  tipo: TipoAcesso;
+}
+
+export type StatusPedido = "pendente" | "aprovado" | "recusado";
+
+export interface SugestaoHabilidade {
+  id: string;
+  funcionarioId: string;
+  habilidade: string;
+  status: StatusPedido;
+  criadaEm: string;
+  respondidaEm?: string;
+}
+
+/** Tipos de evento registrados na atividade de uma tarefa. */
+export type TipoEvento =
+  | "detalhe"
+  | "comentario"
+  | "status"
+  | "bloqueio"
+  | "desbloqueio"
+  | "pedido_prazo"
+  | "prazo_aprovado"
+  | "prazo_recusado"
+  | "devolucao"
+  | "reatribuicao";
+
+export interface EventoTarefa {
+  id: string;
+  em: string;
+  tipo: TipoEvento;
+  /** quem fez: "gestor" ou id do funcionário */
+  autor: Perfil;
+  /** true quando o gestor fez a ação usando "Entrar como" */
+  comoGestor?: boolean;
+  texto: string;
+}
+
+export interface ItemChecklist {
+  id: string;
+  texto: string;
+  feito: boolean;
+}
+
+export interface LinkAnexo {
+  id: string;
+  nome: string;
+  url: string;
+}
+
+export interface PedidoPrazo {
+  novaData: string;
+  motivo: string;
+  em: string;
+}
+
+export interface Notificacao {
+  id: string;
+  em: string;
+  /** destinatário: "gestor" ou id do funcionário */
+  para: Perfil;
+  texto: string;
+  tarefaId?: string;
+  lida: boolean;
+}

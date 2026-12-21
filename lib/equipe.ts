@@ -7,6 +7,9 @@ import type { Funcionario } from "./tipos";
 export const EQUIPE: Funcionario[] = [
   {
     id: "f1",
+    login: "matheus.vieira",
+    email: "matheus.vieira@vertice.example",
+    desde: "2022-03",
     nome: "Matheus Vieira",
     iniciais: "MV",
     funcao: "Vendas externas",
@@ -15,6 +18,9 @@ export const EQUIPE: Funcionario[] = [
   },
   {
     id: "f2",
+    login: "kaick.moreira",
+    email: "kaick.moreira@vertice.example",
+    desde: "2023-01",
     nome: "Kaick Moreira",
     iniciais: "KM",
     funcao: "Orçamentos",
@@ -23,6 +29,9 @@ export const EQUIPE: Funcionario[] = [
   },
   {
     id: "f3",
+    login: "alissa.reis",
+    email: "alissa.reis@vertice.example",
+    desde: "2021-08",
     nome: "Alissa Reis",
     iniciais: "AR",
     funcao: "Administrativo e financeiro",
@@ -31,6 +40,9 @@ export const EQUIPE: Funcionario[] = [
   },
   {
     id: "f4",
+    login: "beatriz.sales",
+    email: "beatriz.sales@vertice.example",
+    desde: "2023-06",
     nome: "Beatriz Sales",
     iniciais: "BS",
     funcao: "Atendimento e pós-venda",
@@ -39,6 +51,9 @@ export const EQUIPE: Funcionario[] = [
   },
   {
     id: "f5",
+    login: "joao.pacheco",
+    email: "joao.pacheco@vertice.example",
+    desde: "2024-02",
     nome: "João Pacheco",
     iniciais: "JP",
     funcao: "Marketing e redes sociais",
@@ -47,6 +62,9 @@ export const EQUIPE: Funcionario[] = [
   },
   {
     id: "f6",
+    login: "gustavo.oliveira",
+    email: "gustavo.oliveira@vertice.example",
+    desde: "2022-11",
     nome: "Gustavo Oliveira",
     iniciais: "GO",
     funcao: "Compras e logística",
@@ -60,3 +78,17 @@ export const IDS_EQUIPE = EQUIPE.map((f) => f.id);
 export function buscarFuncionario(id: string | undefined) {
   return EQUIPE.find((f) => f.id === id);
 }
+
+export function buscarPorLogin(login: string) {
+  const l = login.trim().toLowerCase();
+  return EQUIPE.find((f) => f.login === l || f.email === l);
+}
+
+/** Habilidades usadas pela IA: as do cadastro mais as aprovadas pelo gestor. */
+export function habilidadesDe(f: Funcionario, aprovadas: string[] = []) {
+  const vistas = new Set(f.habilidades.map((h) => h.toLowerCase()));
+  return [...f.habilidades, ...aprovadas.filter((h) => !vistas.has(h.toLowerCase()))];
+}
+
+/** Senha inicial dos colaboradores na demonstração. */
+export const SENHA_INICIAL_COLABORADOR = "1234";

@@ -14,6 +14,17 @@ export const entradaSchema = z.object({
     .max(LIMITE_COMANDO, `O pedido pode ter no máximo ${LIMITE_COMANDO} caracteres.`),
   /** tarefas abertas (A fazer + Em andamento) por funcionário, calculadas no navegador */
   cargas: z.record(z.string(), z.number().int().min(0).max(999)),
+  /**
+   * Habilidades sugeridas pelo colaborador e APROVADAS pelo gestor, por funcionário.
+   * Somam-se às do cadastro na lista enviada à IA.
+   */
+  habilidadesExtras: z
+    .record(
+      z.string().refine((id) => IDS_EQUIPE.includes(id), { message: "Funcionário inexistente." }),
+      z.array(z.string().trim().min(2).max(40)).max(8),
+    )
+    .optional()
+    .default({}),
 });
 export type EntradaAnalise = z.infer<typeof entradaSchema>;
 

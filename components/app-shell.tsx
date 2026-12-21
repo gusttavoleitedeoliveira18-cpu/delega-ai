@@ -6,9 +6,14 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import {
+  Bell,
   Briefcase,
   ChevronDown,
+  Eye,
   History,
+  Inbox,
+  KeyRound,
+  UserRound,
   LogOut,
   KanbanSquare,
   ListChecks,
@@ -23,6 +28,7 @@ import { buscarFuncionario } from "@/lib/equipe";
 import { EMPRESA } from "@/lib/empresa";
 import { inicioDoPerfil, useApp, useHidratado } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { formatarDataHora } from "@/lib/datas";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -50,8 +56,24 @@ const NAV = [
   { href: "/minhas-tarefas", rotulo: "Minhas tarefas", icone: ListChecks, perfis: ["funcionario"] },
   { href: "/quadro", rotulo: "Quadro de tarefas", icone: KanbanSquare, perfis: ["gestor", "funcionario"] },
   { href: "/equipe", rotulo: "Equipe", icone: Users, perfis: ["gestor", "funcionario"] },
+  { href: "/pendencias", rotulo: "Pendências", icone: Inbox, perfis: ["gestor"] },
+  { href: "/acessos", rotulo: "Acessos e logins", icone: KeyRound, perfis: ["gestor"] },
   { href: "/historico", rotulo: "Histórico da IA", icone: History, perfis: ["gestor"] },
+  { href: "/perfil", rotulo: "Meu perfil", icone: UserRound, perfis: ["funcionario"] },
 ] as const;
+
+/** Quantas decisões esperam o gestor (prazo, bloqueio, devolução, habilidade). */
+export function useContagemPendencias() {
+  const tarefas = useApp((s) => s.tarefas);
+  const sugestoes = useApp((s) => s.sugestoesHabilidade);
+  // Conta cada pedido (uma tarefa pode ter pedido de prazo e bloqueio ao mesmo tempo), como na tela Pendências.
+  return (
+    tarefas.filter((t) => t.pedidoPrazo).length +
+    tarefas.filter((t) => t.bloqueio && t.status !== "concluida").length +
+    tarefas.filter((t) => t.devolucao).length +
+    sugestoes.filter((h) => h.status === "pendente").length
+  );
+}
 
 function Logo() {
   const perfil = useApp((s) => s.perfil);
@@ -75,6 +97,7 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
   const perfil = useApp((s) => s.perfil);
   const tipo = perfil === "gestor" ? "gestor" : "funcionario";
   const itens = NAV.filter((i) => (i.perfis as readonly string[]).includes(tipo));
+  const pendencias = useContagemPendencias();
   return (
     <nav aria-label="Principal">
       <ul className="flex flex-col gap-1">
@@ -95,6 +118,12 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
               >
                 <Icone className={cn("size-[18px]", ativo && "text-primary")} aria-hidden="true" />
                 {rotulo}
+                {href === "/pendencias" && pendencias > 0 && (
+                  <span className="ml-auto rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                    {pendencias}
+                    <span className="sr-only"> aguardando decisão</span>
+                  </span>
+                )}
               </Link>
             </li>
           );
@@ -117,7 +146,7 @@ function RedefinirDemo() {
         <DialogHeader>
           <DialogTitle>Redefinir a demonstração?</DialogTitle>
           <DialogDescription>
-            Apaga as tarefas e o histórico da IA salvos neste navegador e restaura as tarefas de exemplo.
+            Apaga as tarefas, o histórico da IA, os perfis, as senhas dos colaboradores, os acessos e as notificações salvos neste navegador e restaura as tarefas de exemplo.
             Exporte o histórico antes, se precisar dele como evidência.
           </DialogDescription>
         </DialogHeader>
@@ -197,6 +226,11 @@ function MenuUsuario() {
           <span className="block text-xs font-normal">{papel}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {funcionario && (
+          <DropdownMenuItem onSelect={() => router.push("/perfil")}>
+            <UserRound aria-hidden="true" /> Meu perfil
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onSelect={() => {
             sair();
@@ -205,6 +239,77 @@ function MenuUsuario() {
         >
           <LogOut aria-hidden="true" /> Sair
         </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Aviso fixo enquanto o gestor usa "Entrar como" um colaborador. */
+function FaixaComoGestor() {
+  const router = useRouter();
+  const comoGestor = useApp((s) => s.comoGestor);
+  const perfil = useApp((s) => s.perfil);
+  const voltar = useApp((s) => s.voltarParaGestor);
+  if (!comoGestor) return null;
+  const nome = buscarFuncionario(perfil)?.nome ?? "colaborador";
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+      <Eye className="size-4 shrink-0" aria-hidden="true" />
+      <span className="flex-1">
+        Você é o <strong>gestor</strong> vendo o sistema como <strong>{nome}</strong>. O que fizer aqui fica registrado como
+        “Gestor (como {nome})”.
+      </span>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          voltar();
+          router.push("/acessos");
+        }}
+      >
+        Voltar para o gestor
+      </Button>
+    </div>
+  );
+}
+
+/** Sino com as notificações do perfil atual. Ao fechar a lista, todas ficam lidas. */
+function Notificacoes() {
+  const perfil = useApp((s) => s.perfil);
+  const todas = useApp((s) => s.notificacoes);
+  const marcarLidas = useApp((s) => s.marcarNotificacoesLidas);
+  const minhas = todas.filter((n) => n.para === perfil);
+  const naoLidas = minhas.filter((n) => !n.lida).length;
+  return (
+    <DropdownMenu onOpenChange={(aberto) => !aberto && naoLidas > 0 && marcarLidas(perfil)}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="relative" aria-label={`Notificações${naoLidas ? `: ${naoLidas} não lidas` : ""}`}>
+          <Bell aria-hidden="true" />
+          {naoLidas > 0 && (
+            <span aria-hidden="true" className="absolute top-1.5 right-1.5 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white">
+              {naoLidas > 9 ? "9+" : naoLidas}
+            </span>
+          )}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80">
+        <DropdownMenuLabel>Notificações</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {minhas.length === 0 ? (
+          <p className="px-2 py-4 text-center text-sm text-muted-foreground">Nada por aqui.</p>
+        ) : (
+          <ul className="max-h-96 overflow-y-auto">
+            {minhas.slice(0, 20).map((n) => (
+              <li key={n.id} className={cn("rounded-md px-2 py-2 text-sm", !n.lida && "bg-primary/5")}>
+                <p className="flex items-start gap-2">
+                  {!n.lida && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Nova" />}
+                  <span>{n.texto}</span>
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">{formatarDataHora(n.em)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -284,9 +389,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <AlternarTema />
+            {pronto && <Notificacoes />}
             {pronto && <MenuUsuario />}
           </div>
         </header>
+        {pronto && <FaixaComoGestor />}
         <main id="conteudo" tabIndex={-1} className="flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-10 lg:py-8">
           <div className="mx-auto w-full max-w-6xl">{pronto ? children : <CarregandoPagina />}</div>
         </main>

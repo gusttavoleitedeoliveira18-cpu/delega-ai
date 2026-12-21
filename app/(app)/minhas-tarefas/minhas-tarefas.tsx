@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
-import { CheckCheck, PartyPopper, Play, RotateCcw } from "lucide-react";
+import { CheckCheck, Info, PartyPopper, Play, RotateCcw } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { buscarFuncionario } from "@/lib/equipe";
 import { STATUS_ROTULO, type Prioridade, type Status } from "@/lib/tipos";
@@ -13,6 +13,7 @@ import { CabecalhoPagina } from "@/components/app-shell";
 import { GuardaPerfil } from "@/components/guarda-perfil";
 import { CartaoTarefa } from "@/components/cartao-tarefa";
 import { EstadoVazio } from "@/components/indicadores";
+import { DetalheTarefa } from "@/components/detalhe-tarefa";
 
 type Filtro = "abertas" | Status;
 const FILTROS: { valor: Filtro; rotulo: string }[] = [
@@ -37,8 +38,11 @@ function Conteudo() {
   const atualizarTarefa = useApp((s) => s.atualizarTarefa);
   const eu = buscarFuncionario(perfil);
   const [filtro, setFiltro] = useState<Filtro>("abertas");
+  const [abertaId, setAbertaId] = useState<string | null>(null);
 
-  const minhas = useMemo(() => tarefas.filter((t) => t.responsavelId === perfil), [tarefas, perfil]);
+  // Tarefas devolvidas ao gestor saem da lista até ele reatribuir.
+  const minhas = useMemo(() => tarefas.filter((t) => t.responsavelId === perfil && !t.devolucao), [tarefas, perfil]);
+  const devolvidas = useMemo(() => tarefas.filter((t) => t.responsavelId === perfil && t.devolucao), [tarefas, perfil]);
   const contagem = (f: Filtro) => minhas.filter((t) => (f === "abertas" ? t.status !== "concluida" : t.status === f)).length;
   const lista = minhas
     .filter((t) => (filtro === "abertas" ? t.status !== "concluida" : t.status === filtro))
@@ -56,6 +60,20 @@ function Conteudo() {
         titulo={`Olá, ${eu?.nome.split(" ")[0] ?? ""}`}
         descricao={`${eu?.funcao} · ${contagem("abertas")} ${contagem("abertas") === 1 ? "tarefa aberta" : "tarefas abertas"}`}
       />
+
+      {devolvidas.length > 0 && (
+        <p className="mb-4 flex items-start gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Você devolveu {devolvidas.length === 1 ? "1 tarefa" : `${devolvidas.length} tarefas`} ao gestor:{" "}
+          {devolvidas.map((t) => `“${t.titulo}”`).join(", ")}. Ela{devolvidas.length === 1 ? "" : "s"} volta
+          {devolvidas.length === 1 ? "" : "m"} para cá se o gestor mantiver com você.
+        </p>
+      )}
+
+      <p className="mb-3 text-sm text-muted-foreground">
+        Clique no título da tarefa para detalhar a descrição, montar o checklist, anexar links, comentar, avisar que está
+        bloqueado, pedir mais prazo ou devolver a tarefa.
+      </p>
 
       <div role="group" aria-label="Filtrar tarefas por status" className="mb-5 inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1">
         {FILTROS.map((f) => (
@@ -88,6 +106,7 @@ function Conteudo() {
                 <li key={t.id}>
                   <CartaoTarefa
                     tarefa={t}
+                    aoAbrir={() => setAbertaId(t.id)}
                     mostrarResponsavel={false}
                     className="h-full"
                     acoes={
@@ -116,6 +135,7 @@ function Conteudo() {
           </ul>
         )}
       </div>
+      <DetalheTarefa tarefaId={abertaId} aoFechar={() => setAbertaId(null)} />
     </>
   );
 }

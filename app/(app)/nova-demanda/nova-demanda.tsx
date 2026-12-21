@@ -120,7 +120,13 @@ function Conteudo() {
       const r = await fetch("/api/analisar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ comando: texto, cargas }),
+        body: JSON.stringify({
+          comando: texto,
+          cargas,
+          habilidadesExtras: Object.fromEntries(
+            Object.entries(useApp.getState().perfis).map(([id, p]) => [id, p.habilidadesAprovadas.slice(0, 8)]),
+          ),
+        }),
       });
       resposta = (await r.json()) as RespostaAnalise;
     } catch {

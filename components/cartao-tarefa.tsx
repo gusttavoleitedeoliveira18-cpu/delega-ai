@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { CalendarDays, Sparkles } from "lucide-react";
+import { AlertOctagon, CalendarClock, CalendarDays, CheckSquare, MessageSquare, Sparkles, Undo2 } from "lucide-react";
 import type { Tarefa } from "@/lib/tipos";
 import { buscarFuncionario } from "@/lib/equipe";
 import { formatarData, hojeISO, prazoRelativo } from "@/lib/datas";
@@ -14,12 +14,18 @@ export function CartaoTarefa({
   acoes,
   mostrarResponsavel = true,
   className,
+  aoAbrir,
 }: {
   tarefa: Tarefa;
   acoes?: React.ReactNode;
   mostrarResponsavel?: boolean;
   className?: string;
+  /** Abre o painel de detalhes da tarefa. */
+  aoAbrir?: () => void;
 }) {
+  const checklist = tarefa.checklist ?? [];
+  const feitos = checklist.filter((i) => i.feito).length;
+  const comentarios = (tarefa.eventos ?? []).filter((e) => e.tipo === "comentario" || e.tipo === "detalhe").length;
   const resp = buscarFuncionario(tarefa.responsavelId);
   const concluida = tarefa.status === "concluida";
   const rel = prazoRelativo(tarefa.prazo, hojeISO());
@@ -47,7 +53,18 @@ export function CartaoTarefa({
     >
       <div className="flex items-start justify-between gap-2">
         <h3 id={`tarefa-${tarefa.id}`} className={cn("text-sm leading-snug font-semibold", concluida && "line-through decoration-muted-foreground/60")}>
-          {tarefa.titulo}
+          {aoAbrir ? (
+            <button
+              type="button"
+              onClick={aoAbrir}
+              className="text-left underline-offset-4 hover:text-primary hover:underline focus-visible:underline"
+            >
+              {tarefa.titulo}
+              <span className="sr-only"> (abrir detalhes)</span>
+            </button>
+          ) : (
+            tarefa.titulo
+          )}
         </h3>
         {acoes}
       </div>
@@ -55,6 +72,35 @@ export function CartaoTarefa({
       <div className="flex flex-wrap items-center gap-1.5">
         <PrioridadeBadge prioridade={tarefa.prioridade} />
         <Badge variant="outline">{tarefa.categoria}</Badge>
+        {tarefa.bloqueio && (
+          <Badge variant="perigo" title={tarefa.bloqueio.motivo}>
+            <AlertOctagon aria-hidden="true" /> Bloqueada
+          </Badge>
+        )}
+        {tarefa.devolucao && (
+          <Badge variant="alerta" title={tarefa.devolucao.motivo}>
+            <Undo2 aria-hidden="true" /> Devolvida
+          </Badge>
+        )}
+        {tarefa.pedidoPrazo && (
+          <Badge variant="alerta" title={tarefa.pedidoPrazo.motivo}>
+            <CalendarClock aria-hidden="true" /> Pediu prazo
+          </Badge>
+        )}
+        {checklist.length > 0 && (
+          <Badge variant="secondary">
+            <CheckSquare aria-hidden="true" />
+            <span className="sr-only">Checklist: </span>
+            {feitos}/{checklist.length}
+          </Badge>
+        )}
+        {comentarios > 0 && (
+          <Badge variant="secondary">
+            <MessageSquare aria-hidden="true" />
+            {comentarios}
+            <span className="sr-only"> detalhes e comentários</span>
+          </Badge>
+        )}
         {tarefa.origem === "ia" && (
           <Badge variant="default" title="Criada a partir de sugestão da IA, confirmada pelo gestor">
             <Sparkles aria-hidden="true" /> IA
