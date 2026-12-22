@@ -72,7 +72,7 @@ function Conteudo() {
       )}
 
       <p className="mb-3 text-sm text-muted-foreground">
-        Para concluir, preencha o formulário de conclusão (descrição e imagem). Clique no título da tarefa para detalhar a descrição, montar o checklist, anexar links, comentar, avisar que está
+        Para concluir, preencha o formulário de conclusão (descrição do que foi feito). Clique no título da tarefa para detalhar a descrição, montar o checklist, anexar links, comentar, avisar que está
         bloqueado, pedir mais prazo ou devolver a tarefa.
       </p>
 
@@ -137,7 +137,7 @@ function Conteudo() {
         )}
       </div>
       <DetalheTarefa tarefaId={abertaId} aoFechar={() => setAbertaId(null)} />
-      {/* Concluir exige o formulário (descrição + imagem). */}
+      {/* Concluir exige o formulário (descrição). */}
       <DialogoConcluir tarefa={tarefas.find((t) => t.id === concluindoId) ?? null} aoFechar={() => setConcluindoId(null)} />
     </>
   );

@@ -13,7 +13,7 @@ Projeto final do **Desafio 08: Projeto Integrador, Desenvolvimento de Aplicaçã
 | **Nova demanda** (gestor) | Campo de comando, exemplos prontos, análise pela IA, prévia com justificativa e confiança, botões Confirmar / Trocar responsável / Editar / Descartar, criação manual |
 | **Quadro de tarefas** | Kanban com 3 colunas (A fazer, Em andamento, Concluída), filtros por pessoa e prioridade, mover/editar/excluir pelo menu (teclado) |
 | **Equipe** | Cards com função, habilidades e barra de carga de trabalho |
-| **Minhas tarefas** (colaborador) | Lista com Iniciar → Concluir → Reabrir. **Concluir exige o formulário de conclusão** (descrição do que foi feito + imagem, com imagem de exemplo). O cartão mostra quando o colaborador pegou e quando concluiu a tarefa. Clicar no título abre o painel da tarefa |
+| **Minhas tarefas** (colaborador) | Lista com Iniciar → Concluir → Reabrir. **Concluir exige o formulário de conclusão** (descrição do que foi feito; a imagem de exemplo vai junto). O cartão mostra quando o colaborador pegou e quando concluiu a tarefa. Clicar no título abre o painel da tarefa |
 | **Painel da tarefa** | Descrição do gestor, **detalhes do colaborador**, checklist, links, comentários, **Estou bloqueado**, **Pedir mais prazo**, **Devolver tarefa** e histórico completo |
 | **Meu perfil** (colaborador) | "Sobre mim", telefone, sugestão de habilidades (aprovadas pelo gestor) e troca de senha |
 | **Pendências** (gestor) | Pedidos de prazo, bloqueios, devoluções e habilidades sugeridas, com aprovar / recusar / reatribuir |

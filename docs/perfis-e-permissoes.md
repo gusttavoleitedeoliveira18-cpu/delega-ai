@@ -79,13 +79,13 @@ Tudo fica no **painel da tarefa**: basta clicar no título da tarefa (em Minhas 
 
 ### 5.1 Formulário de conclusão (obrigatório)
 
-Ao clicar em **Concluir**, abre o formulário. A tarefa só é concluída quando os dois campos estão preenchidos:
+Ao clicar em **Concluir**, abre o formulário. A tarefa só é concluída quando a descrição está preenchida:
 
 | Campo | Regra |
 |---|---|
 | **Colaborador** | Preenchido automaticamente com o nome e a função de quem está logado; não pode ser alterado |
 | **Descrição do que foi feito** | Obrigatória, de 10 a 600 caracteres |
-| **Imagem de comprovação** | Obrigatória. **Enviar foto** (JPG, PNG ou WEBP, até 10 MB; o sistema reduz para no máximo 800 px) ou **Usar imagem de exemplo** (para a demonstração) |
+| **Imagem de exemplo** | Mostrada no formulário e anexada automaticamente à conclusão. Não há envio de foto |
 
 Ao concluir, ficam registradas e visíveis no cartão e no painel da tarefa:
 

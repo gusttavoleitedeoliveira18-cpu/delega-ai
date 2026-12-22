@@ -40,7 +40,7 @@
 | RF13 | Acesso a todos os logins (conta **admin**, `admin` / `1234`, separada do gestor): lista de contas, situação da senha, último acesso, "Entrar como" um colaborador (com registro), redefinir senha com senha temporária e registro de acessos. Ninguém vê senhas |
 | RF14 | O colaborador detalha a tarefa numa área própria ("Detalhes do colaborador"), sem alterar a descrição do gestor |
 | RF15 | Funções do colaborador: checklist, links de arquivos, comentários, "Estou bloqueado", "Pedir mais prazo" e "Devolver tarefa" (motivo obrigatório), com tela de Pendências para o gestor decidir e notificações para os dois lados |
-| RF16 | Formulário de conclusão obrigatório para o colaborador concluir: nome do colaborador (preenchido automaticamente), descrição do que foi feito (10 a 600 caracteres) e imagem de comprovação (foto enviada ou imagem de exemplo) |
+| RF16 | Formulário de conclusão obrigatório para o colaborador concluir: nome do colaborador (preenchido automaticamente), descrição do que foi feito (10 a 600 caracteres) e imagem de exemplo anexada automaticamente (sem envio de foto) |
 | RF17 | Ao concluir, mostrar quando o colaborador pegou a tarefa (Iniciar), quando concluiu e o tempo de execução |
 
 ### Não funcionais

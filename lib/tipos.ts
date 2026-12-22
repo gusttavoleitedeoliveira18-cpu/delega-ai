@@ -81,7 +81,7 @@ export interface Tarefa {
 export interface Conclusao {
   /** O que foi feito (10 a 600 caracteres). */
   descricao: string;
-  /** Imagem de comprovação: data URL (foto enviada, já reduzida) ou o caminho da imagem de exemplo. */
+  /** Imagem da conclusão: o caminho da imagem de exemplo. */
   imagem: string;
   imagemNome: string;
   /** Colaborador que preencheu o formulário. */

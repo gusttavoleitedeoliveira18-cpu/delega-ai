@@ -24,5 +24,5 @@
     <circle cx="150" cy="364" r="30" fill="#dcfce7"/>
     <path d="M136 364 l10 10 l20 -22" fill="none" stroke="#16a34a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="400" y="500" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" fill="#6366f1">Imagem de exemplo · troque pela foto real do trabalho</text>
+  <text x="400" y="500" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" fill="#6366f1">Imagem de exemplo · demonstração</text>
 </svg>

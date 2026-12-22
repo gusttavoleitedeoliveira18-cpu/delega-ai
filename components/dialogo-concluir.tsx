@@ -1,11 +1,11 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
-import { CheckCheck, ImagePlus, Loader2, Sparkles, Trash2 } from "lucide-react";
+import { CheckCheck } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { buscarFuncionario } from "@/lib/equipe";
-import { IMAGEM_EXEMPLO, reduzirImagem } from "@/lib/imagem";
+import { IMAGEM_EXEMPLO } from "@/lib/imagem";
 import { formatarDataHora } from "@/lib/datas";
 import type { Tarefa } from "@/lib/tipos";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ export const DESCRICAO_MAX = 600;
 
 /**
  * Formulário de conclusão. É OBRIGATÓRIO para o colaborador concluir a própria tarefa:
- * descrição do que foi feito e uma imagem de comprovação (foto enviada ou a imagem de exemplo).
+ * descrição do que foi feito. A imagem de exemplo vai junto automaticamente (sem envio de foto).
  */
 export function DialogoConcluir({ tarefa, aoFechar }: { tarefa: Tarefa | null; aoFechar: () => void }) {
   return (
@@ -37,39 +37,19 @@ function Formulario({ tarefa, aoFechar }: { tarefa: Tarefa; aoFechar: () => void
   const atualizarTarefa = useApp((s) => s.atualizarTarefa);
   const registrarEvento = useApp((s) => s.registrarEvento);
   const [descricao, setDescricao] = useState("");
-  const [imagem, setImagem] = useState<{ src: string; nome: string } | null>(null);
-  const [processando, setProcessando] = useState(false);
   const [tentou, setTentou] = useState(false);
-  const [erroImagem, setErroImagem] = useState("");
-  const campoArquivo = useRef<HTMLInputElement>(null);
 
   const erroDescricao =
     descricao.trim().length < DESCRICAO_MIN ? `Descreva o que foi feito (mínimo ${DESCRICAO_MIN} caracteres).` : "";
-  const faltaImagem = !imagem ? "Envie uma imagem ou use a imagem de exemplo." : "";
-
-  async function escolherArquivo(e: React.ChangeEvent<HTMLInputElement>) {
-    const arquivo = e.target.files?.[0];
-    e.target.value = "";
-    if (!arquivo) return;
-    setProcessando(true);
-    setErroImagem("");
-    try {
-      setImagem({ src: await reduzirImagem(arquivo), nome: arquivo.name });
-    } catch (erro) {
-      setErroImagem(erro instanceof Error ? erro.message : "Não foi possível usar esta imagem.");
-    } finally {
-      setProcessando(false);
-    }
-  }
 
   function concluir(e: React.FormEvent) {
     e.preventDefault();
     setTentou(true);
-    if (erroDescricao || faltaImagem || !imagem) return;
+    if (erroDescricao) return;
     const texto = descricao.trim();
     atualizarTarefa(tarefa.id, {
       status: "concluida",
-      conclusao: { descricao: texto, imagem: imagem.src, imagemNome: imagem.nome, porId: perfil, comoAdmin: comoAdmin || undefined, em: new Date().toISOString() },
+      conclusao: { descricao: texto, imagem: IMAGEM_EXEMPLO, imagemNome: "Imagem de exemplo", porId: perfil, comoAdmin: comoAdmin || undefined, em: new Date().toISOString() },
     });
     registrarEvento(tarefa.id, "conclusao", texto);
     const atual = useApp.getState().tarefas.find((t) => t.id === tarefa.id);
@@ -86,7 +66,7 @@ function Formulario({ tarefa, aoFechar }: { tarefa: Tarefa; aoFechar: () => void
       <DialogHeader>
         <DialogTitle>Concluir tarefa</DialogTitle>
         <DialogDescription>
-          “{tarefa.titulo}”. Para concluir, preencha o formulário: os dois campos são obrigatórios.
+          “{tarefa.titulo}”. Para concluir, descreva o que foi feito.
         </DialogDescription>
       </DialogHeader>
 
@@ -135,46 +115,20 @@ function Formulario({ tarefa, aoFechar }: { tarefa: Tarefa; aoFechar: () => void
           </p>
         </div>
 
-        <fieldset className="grid gap-2">
-          <legend className="mb-1.5 text-sm font-medium">
-            Imagem de comprovação <span className="text-destructive">*</span>
-          </legend>
-          {imagem ? (
-            <div className="relative overflow-hidden rounded-xl border bg-muted/40">
-              {/* eslint-disable-next-line @next/next/no-img-element -- data URL local, sem otimização do Next */}
-              <img src={imagem.src} alt={`Imagem escolhida: ${imagem.nome}`} className="max-h-64 w-full object-contain" />
-              <div className="flex items-center justify-between gap-2 border-t bg-card px-3 py-2 text-xs">
-                <span className="truncate text-muted-foreground">{imagem.nome}</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setImagem(null)}>
-                  <Trash2 aria-hidden="true" /> Remover
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2 rounded-xl border border-dashed p-4 sm:flex-row sm:items-center">
-              <input ref={campoArquivo} id={`${id}-arquivo`} type="file" accept="image/*" className="sr-only" onChange={escolherArquivo} />
-              <Button type="button" variant="outline" onClick={() => campoArquivo.current?.click()} disabled={processando}>
-                {processando ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ImagePlus aria-hidden="true" />}
-                Enviar foto
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => setImagem({ src: IMAGEM_EXEMPLO, nome: "Imagem de exemplo" })}>
-                <Sparkles aria-hidden="true" /> Usar imagem de exemplo
-              </Button>
-              <span className="text-xs text-muted-foreground sm:ml-auto">JPG, PNG ou WEBP, até 10 MB.</span>
-            </div>
-          )}
-          {(erroImagem || (tentou && faltaImagem)) && (
-            <p role="alert" className="text-xs text-destructive">
-              {erroImagem || faltaImagem}
-            </p>
-          )}
-        </fieldset>
+        <figure className="grid gap-1.5">
+          <figcaption className="text-sm font-medium">Imagem de exemplo</figcaption>
+          <div className="overflow-hidden rounded-xl border bg-muted/40">
+            {/* eslint-disable-next-line @next/next/no-img-element -- imagem estática de exemplo */}
+            <img src={IMAGEM_EXEMPLO} alt="Imagem de exemplo de comprovante" className="max-h-48 w-full object-contain" />
+          </div>
+          <p className="text-xs text-muted-foreground">Vai junto com a conclusão automaticamente. Não é preciso enviar foto.</p>
+        </figure>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={processando}>
+          <Button type="submit">
             <CheckCheck aria-hidden="true" /> Concluir tarefa
           </Button>
         </DialogFooter>
