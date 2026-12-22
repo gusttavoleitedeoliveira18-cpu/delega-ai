@@ -34,7 +34,7 @@ O **admin** tem acesso a **todas as contas** (gestor e colaboradores), mas **nun
 | O que o admin faz | Como funciona |
 |---|---|
 | **Ver todas as contas** | Tabela com pessoa, login, perfil, situação da senha e último acesso |
-| **Entrar como** o gestor ou um colaborador | Abre o sistema exatamente como a pessoa vê. Uma faixa amarela avisa o tempo todo. Tudo o que for feito fica registrado como **"Admin (como Nome)"**. O botão **Voltar para o admin** encerra o modo |
+| **Entrar como** o gestor ou um colaborador | Abre a conta numa **nova aba do navegador**, exatamente como a pessoa vê; a aba do admin continua aberta na conta admin. Uma faixa amarela avisa o tempo todo na aba nova. Tudo o que for feito ali fica registrado como **"Admin (como Nome)"**. O botão **Sair e fechar esta aba** encerra o modo. O link da aba nova vale uma única vez e por 1 minuto |
 | **Redefinir senha** de um colaborador | Gera uma **senha temporária** de 8 caracteres, mostrada **uma única vez**. A senha antiga deixa de funcionar. No próximo login, o colaborador é **obrigado** a escolher uma senha nova (mínimo 6 caracteres) antes de entrar |
 | **Ver o registro de acessos** | Cada entrada, "Entrar como", senha redefinida, senha alterada e tentativa com senha errada, com data e hora e filtro por pessoa |
 
@@ -95,6 +95,8 @@ Ao concluir, ficam registradas e visíveis no cartão e no painel da tarefa:
 - **quem preencheu o formulário** (nome do colaborador, ou "Admin (como Nome)" se foi o admin usando "Entrar como"), também no cartão como "Concluída por";
 - a descrição e a imagem enviadas.
 
+Tarefas concluídas antes desta versão: as datas são recuperadas do histórico da tarefa quando ele existe; se não existir, o cartão mostra **"não registrado"**.
+
 Se o gestor mover a tarefa para Concluída pelo Quadro, as datas também ficam registradas, mas sem formulário (o painel mostra "Concluída pelo gestor no Quadro, sem formulário de conclusão"). Se a tarefa for reatribuída para outra pessoa, as datas recomeçam para ela.
 
 Outros colaboradores **veem** as tarefas no Quadro (somente leitura) e podem abrir o painel, mas **não** comentam, detalham nem agem na tarefa de outra pessoa.
@@ -148,6 +150,7 @@ O sino no topo mostra as notificações de quem está logado. A bolinha vermelha
 
 ## 9. Limites desta versão (o que dizer na apresentação)
 
+- **Cada aba do navegador tem a própria sessão**: dá para deixar o admin numa aba e o colaborador em outra. As abas do mesmo navegador compartilham os dados e se atualizam quando uma delas salva.
 - **Os dados ficam no navegador** (localStorage), como no resto do protótipo. O que um colaborador faz num computador só aparece para o gestor **no mesmo navegador**. Para uso real, com várias pessoas em computadores diferentes, é preciso um banco de dados no servidor.
 - As senhas dos colaboradores são conferidas **no navegador** (hash SHA-256 com sal). Isso impede que alguém as veja, mas não substitui um servidor de autenticação. As senhas do admin e do gestor continuam conferidas no servidor.
 - As imagens de conclusão ficam no navegador, reduzidas. Se o espaço do navegador acabar, o sistema avisa e a última alteração não é salva.

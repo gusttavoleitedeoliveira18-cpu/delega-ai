@@ -107,24 +107,26 @@ export function CartaoTarefa({
           </Badge>
         )}
       </div>
-      {(tarefa.iniciadaEm || tarefa.concluidaEm) && (
+      {(tarefa.iniciadaEm || concluida) && (
         <dl className="grid gap-0.5 rounded-lg bg-muted/60 px-2.5 py-1.5 text-[11px] text-muted-foreground">
-          {tarefa.iniciadaEm && (
-            <div className="flex gap-1">
-              <dt>Pegou a tarefa:</dt>
-              <dd className="font-medium text-foreground tabular-nums">{formatarDataHora(tarefa.iniciadaEm)}</dd>
-            </div>
-          )}
+          <div className="flex gap-1">
+            <dt>Pegou a tarefa:</dt>
+            <dd className="font-medium text-foreground tabular-nums">
+              {tarefa.iniciadaEm ? formatarDataHora(tarefa.iniciadaEm) : <span className="font-normal italic text-muted-foreground">não registrado</span>}
+            </dd>
+          </div>
           {tarefa.conclusao && (
             <div className="flex gap-1">
               <dt>Concluída por:</dt>
               <dd className="font-medium text-foreground">{buscarFuncionario(tarefa.conclusao.porId)?.nome ?? "—"}</dd>
             </div>
           )}
-          {tarefa.concluidaEm && (
+          {concluida && (
             <div className="flex gap-1">
               <dt>Concluiu:</dt>
-              <dd className="font-medium text-foreground tabular-nums">{formatarDataHora(tarefa.concluidaEm)}</dd>
+              <dd className="font-medium text-foreground tabular-nums">
+                {tarefa.concluidaEm ? formatarDataHora(tarefa.concluidaEm) : <span className="font-normal italic text-muted-foreground">não registrado</span>}
+              </dd>
             </div>
           )}
         </dl>

@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Copy, Eye, KeyRound, ShieldCheck } from "lucide-react";
-import { useApp } from "@/lib/store";
+import { abrirEntrarComoEmNovaAba, useApp } from "@/lib/store";
 import { EQUIPE, buscarFuncionario } from "@/lib/equipe";
 import { gerarSenhaTemporaria, hashSenha } from "@/lib/senha";
 import { SITUACAO_SENHA_ROTULO, TIPO_ACESSO_ROTULO, type Funcionario, type Perfil } from "@/lib/tipos";
@@ -40,10 +39,15 @@ function nomeDe(p: Perfil) {
 }
 
 function Conteudo() {
-  const router = useRouter();
   const acessos = useApp((s) => s.acessos);
   const credenciais = useApp((s) => s.credenciais);
-  const entrar = useApp((s) => s.entrar);
+  function abrirNovaAba(perfil: Perfil, nome: string) {
+    if (abrirEntrarComoEmNovaAba(perfil)) {
+      toast.success(`Conta de ${nome} aberta numa nova aba.`, { description: "Esta aba continua na conta admin." });
+    } else {
+      toast.error("O navegador bloqueou a nova aba.", { description: "Permita pop-ups para este site e tente de novo." });
+    }
+  }
   const [redefinindo, setRedefinindo] = useState<Funcionario | null>(null);
   const [filtro, setFiltro] = useState<string>("todos");
 
@@ -94,11 +98,10 @@ function Conteudo() {
                           size="sm"
                           variant="outline"
                           onClick={() => {
-                            entrar("gestor", { comoAdmin: true });
-                            router.push("/nova-demanda");
+                            abrirNovaAba("gestor", "Gestor");
                           }}
                         >
-                          <Eye aria-hidden="true" /> Entrar como<span className="sr-only"> Gestor</span>
+                          <Eye aria-hidden="true" /> Entrar como<span className="sr-only"> (abre nova aba)</span><span className="sr-only"> Gestor</span>
                         </Button>
                       </span>
                     )}
@@ -132,11 +135,10 @@ function Conteudo() {
                           size="sm"
                           variant="outline"
                           onClick={() => {
-                            entrar(f.id, { comoAdmin: true });
-                            router.push("/minhas-tarefas");
+                            abrirNovaAba(f.id, f.nome);
                           }}
                         >
-                          <Eye aria-hidden="true" /> Entrar como<span className="sr-only"> {f.nome}</span>
+                          <Eye aria-hidden="true" /> Entrar como<span className="sr-only"> (abre nova aba)</span><span className="sr-only"> {f.nome}</span>
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setRedefinindo(f)}>
                           <KeyRound aria-hidden="true" /> Redefinir senha<span className="sr-only"> de {f.nome}</span>

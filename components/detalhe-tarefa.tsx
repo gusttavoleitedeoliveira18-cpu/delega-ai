@@ -154,11 +154,11 @@ function SecaoConclusao({ tarefa }: { tarefa: Tarefa }) {
       <dl className="grid gap-2 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-xs text-muted-foreground">Pegou a tarefa</dt>
-          <dd className="font-medium tabular-nums">{tarefa.iniciadaEm ? formatarDataHora(tarefa.iniciadaEm) : "—"}</dd>
+          <dd className="font-medium tabular-nums">{tarefa.iniciadaEm ? formatarDataHora(tarefa.iniciadaEm) : "Não registrado"}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Concluiu</dt>
-          <dd className="font-medium tabular-nums">{tarefa.concluidaEm ? formatarDataHora(tarefa.concluidaEm) : "—"}</dd>
+          <dd className="font-medium tabular-nums">{tarefa.concluidaEm ? formatarDataHora(tarefa.concluidaEm) : "Não registrado"}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Tempo de execução</dt>
@@ -183,7 +183,11 @@ function SecaoConclusao({ tarefa }: { tarefa: Tarefa }) {
           </figure>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">Concluída pelo gestor no Quadro, sem formulário de conclusão.</p>
+        <p className="text-xs text-muted-foreground">
+          {tarefa.concluidaEm
+            ? "Concluída pelo gestor no Quadro, sem formulário de conclusão."
+            : "Concluída antes de o Delega.AI registrar datas e formulário de conclusão (“não registrado”)."}
+        </p>
       )}
     </section>
   );

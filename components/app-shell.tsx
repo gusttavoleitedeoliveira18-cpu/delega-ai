@@ -253,25 +253,28 @@ function FaixaComoAdmin() {
   const router = useRouter();
   const comoAdmin = useApp((s) => s.comoAdmin);
   const perfil = useApp((s) => s.perfil);
-  const voltar = useApp((s) => s.voltarParaAdmin);
+  const sair = useApp((s) => s.sair);
   if (!comoAdmin) return null;
   const nome = perfil === "gestor" ? "Gestor" : (buscarFuncionario(perfil)?.nome ?? "colaborador");
   return (
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
       <Eye className="size-4 shrink-0" aria-hidden="true" />
       <span className="flex-1">
-        Você é o <strong>admin</strong> vendo o sistema como <strong>{nome}</strong>. O que fizer aqui fica registrado como
-        “Admin (como {nome})”.
+        Você é o <strong>admin</strong> vendo o sistema como <strong>{nome}</strong>, nesta aba. O que fizer aqui fica
+        registrado como “Admin (como {nome})”. A sua conta admin continua na outra aba.
       </span>
       <Button
         size="sm"
         variant="outline"
         onClick={() => {
-          voltar();
-          router.push("/acessos");
+          // A conta foi aberta numa aba só para isso: encerra a sessão desta aba e fecha.
+          sair();
+          window.close();
+          // Se o navegador não deixar fechar, volta para a tela de entrada.
+          router.push("/entrar");
         }}
       >
-        Voltar para o admin
+        Sair e fechar esta aba
       </Button>
     </div>
   );

@@ -17,7 +17,7 @@ Projeto final do **Desafio 08: Projeto Integrador, Desenvolvimento de Aplicaçã
 | **Painel da tarefa** | Descrição do gestor, **detalhes do colaborador**, checklist, links, comentários, **Estou bloqueado**, **Pedir mais prazo**, **Devolver tarefa** e histórico completo |
 | **Meu perfil** (colaborador) | "Sobre mim", telefone, sugestão de habilidades (aprovadas pelo gestor) e troca de senha |
 | **Pendências** (gestor) | Pedidos de prazo, bloqueios, devoluções e habilidades sugeridas, com aprovar / recusar / reatribuir |
-| **Acessos e logins** (admin) | Todas as contas, situação da senha, último acesso, **Entrar como** o gestor ou um colaborador, **Redefinir senha** (senha temporária) e registro de acessos |
+| **Acessos e logins** (admin) | Todas as contas, situação da senha, último acesso, **Entrar como** o gestor ou um colaborador (abre numa nova aba do navegador), **Redefinir senha** (senha temporária) e registro de acessos |
 | **Notificações** | Sino no topo com os avisos de cada perfil |
 | **Histórico da IA** (gestor) | Registro de cada análise (comando, sugerido, decisão, confiança, tempo), taxa de aceitação, tempo médio e exportação CSV |
 | **Entrar** | Um formulário de login e senha para todos. Admin: **admin** / **1234** e gestor: **Gestor123** / **1234**, conferidos no servidor. Colaboradores: login próprio, senha inicial **1234** (clicar no nome preenche o login). Senha temporária obriga a troca antes de entrar. O menu do usuário, no topo, tem a opção Sair |
