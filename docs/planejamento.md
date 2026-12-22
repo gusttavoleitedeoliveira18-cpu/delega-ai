@@ -34,12 +34,14 @@
 | RF07 | Página Equipe com função, habilidades e barra de carga |
 | RF08 | Minhas tarefas (funcionário): lista com mudança de status |
 | RF09 | Histórico da IA: comando, sugerido, final, aceitou/trocou, confiança, tempo de resposta e taxa de aceitação |
-| RF10 | Tela de entrada: login e senha para o gestor (conferidos no servidor) e para cada colaborador (clicar no nome preenche o login); opção Sair. **Decisão:** substitui o seletor "Ver como" do briefing inicial, para parecer um sistema real |
+| RF10 | Tela de entrada: login e senha para o admin e o gestor (conferidos no servidor) e para cada colaborador (clicar no nome preenche o login); opção Sair. **Decisão:** substitui o seletor "Ver como" do briefing inicial, para parecer um sistema real |
 | RF11 | Criação manual de tarefa quando a IA falha ou quando o gestor prefere |
 | RF12 | Perfis detalhados: cada colaborador tem login, e-mail, função, "na empresa desde", "Sobre mim", telefone e habilidades. O colaborador sugere habilidades e o gestor aprova; só as aprovadas entram na análise da IA |
-| RF13 | Acesso a todos os logins (gestor): lista de contas, situação da senha, último acesso, "Entrar como" um colaborador (com registro), redefinir senha com senha temporária e registro de acessos. Ninguém vê senhas |
+| RF13 | Acesso a todos os logins (conta **admin**, `admin` / `1234`, separada do gestor): lista de contas, situação da senha, último acesso, "Entrar como" um colaborador (com registro), redefinir senha com senha temporária e registro de acessos. Ninguém vê senhas |
 | RF14 | O colaborador detalha a tarefa numa área própria ("Detalhes do colaborador"), sem alterar a descrição do gestor |
 | RF15 | Funções do colaborador: checklist, links de arquivos, comentários, "Estou bloqueado", "Pedir mais prazo" e "Devolver tarefa" (motivo obrigatório), com tela de Pendências para o gestor decidir e notificações para os dois lados |
+| RF16 | Formulário de conclusão obrigatório para o colaborador concluir: descrição do que foi feito (10 a 600 caracteres) e imagem de comprovação (foto enviada ou imagem de exemplo) |
+| RF17 | Ao concluir, mostrar quando o colaborador pegou a tarefa (Iniciar), quando concluiu e o tempo de execução |
 
 ### Não funcionais
 

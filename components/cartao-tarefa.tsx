@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { AlertOctagon, CalendarClock, CalendarDays, CheckSquare, MessageSquare, Sparkles, Undo2 } from "lucide-react";
 import type { Tarefa } from "@/lib/tipos";
 import { buscarFuncionario } from "@/lib/equipe";
-import { formatarData, hojeISO, prazoRelativo } from "@/lib/datas";
+import { formatarData, formatarDataHora, hojeISO, prazoRelativo } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, PrioridadeBadge } from "@/components/indicadores";
@@ -107,6 +107,22 @@ export function CartaoTarefa({
           </Badge>
         )}
       </div>
+      {(tarefa.iniciadaEm || tarefa.concluidaEm) && (
+        <dl className="grid gap-0.5 rounded-lg bg-muted/60 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+          {tarefa.iniciadaEm && (
+            <div className="flex gap-1">
+              <dt>Pegou a tarefa:</dt>
+              <dd className="font-medium text-foreground tabular-nums">{formatarDataHora(tarefa.iniciadaEm)}</dd>
+            </div>
+          )}
+          {tarefa.concluidaEm && (
+            <div className="flex gap-1">
+              <dt>Concluiu:</dt>
+              <dd className="font-medium text-foreground tabular-nums">{formatarDataHora(tarefa.concluidaEm)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
       <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs">
         <span className={cn("flex min-w-0 items-start gap-1.5 font-medium", corPrazo)}>
           <CalendarDays className="mt-px size-3.5 shrink-0" aria-hidden="true" />

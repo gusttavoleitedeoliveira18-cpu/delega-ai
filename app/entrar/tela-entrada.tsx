@@ -81,7 +81,7 @@ export function TelaEntrada() {
           <div className="mb-8 space-y-2">
             <p className="text-sm font-medium text-primary">{EMPRESA.nome}</p>
             <h2 className="text-3xl font-bold tracking-tight">Entrar</h2>
-            <p className="text-muted-foreground">Entre com seu login e senha. Vale para o gestor e para os colaboradores.</p>
+            <p className="text-muted-foreground">Entre com seu login e senha. Vale para o admin, o gestor e os colaboradores.</p>
           </div>
 
           {/* key: ao clicar num nome, o formulário recomeça com o login preenchido */}
@@ -206,9 +206,9 @@ function FormularioEntrada({ loginInicial }: { loginInicial: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ login, senha }),
       });
-      const dados = (await resposta.json()) as { ok: boolean; mensagem?: string };
-      if (dados.ok) {
-        acessar("gestor");
+      const dados = (await resposta.json()) as { ok: boolean; perfil?: "gestor" | "admin"; mensagem?: string };
+      if (dados.ok && dados.perfil) {
+        acessar(dados.perfil);
         return;
       }
       setErro(dados.mensagem ?? "Não foi possível entrar.");
@@ -255,7 +255,7 @@ function FormularioEntrada({ loginInicial }: { loginInicial: string }) {
           <h3 id="titulo-acesso" className="font-semibold">
             Acesso
           </h3>
-          <p className="text-sm text-muted-foreground">Gestor: cria demandas e acompanha a equipe. Colaborador: executa as tarefas.</p>
+          <p className="text-sm text-muted-foreground">Admin: administra os acessos. Gestor: cria demandas e acompanha a equipe. Colaborador: executa as tarefas.</p>
         </div>
       </div>
 

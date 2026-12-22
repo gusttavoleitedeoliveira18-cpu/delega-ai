@@ -4,14 +4,15 @@ Este documento diz **quem pode fazer o quê** no Delega.AI. Cada regra abaixo es
 
 ## 1. Perfis
 
-O sistema tem **dois perfis**.
+O sistema tem **três perfis**.
 
 | Perfil | Quem é | Quantos | Como entra |
 |---|---|---|---|
-| **Gestor** | Quem distribui o trabalho. Também administra os acessos | 1 | Login e senha conferidos **no servidor** (`/api/entrar`). Padrão da demonstração: `Gestor123` / `1234`, trocável pelas variáveis `GESTOR_LOGIN` e `GESTOR_SENHA` |
+| **Admin** | Quem administra os acessos. Não distribui tarefas | 1 | Login e senha conferidos **no servidor** (`/api/entrar`). Padrão: `admin` / `1234`, trocável pelas variáveis `ADMIN_LOGIN` e `ADMIN_SENHA` |
+| **Gestor** | Quem distribui o trabalho | 1 | Login e senha conferidos **no servidor**. Padrão: `Gestor123` / `1234`, trocável pelas variáveis `GESTOR_LOGIN` e `GESTOR_SENHA` |
 | **Colaborador** | Cada funcionário da equipe | 6 | Login próprio (ex.: `matheus.vieira`) e senha. Senha inicial da demonstração: `1234` |
 
-O mesmo formulário da tela **Entrar** serve para os dois perfis. Na lista de colaboradores, clicar no nome só preenche o login; a senha é sempre exigida.
+O mesmo formulário da tela **Entrar** serve para os três perfis. Na lista de colaboradores, clicar no nome só preenche o login; a senha é sempre exigida.
 
 ## 2. Dados do perfil do colaborador
 
@@ -22,19 +23,19 @@ O mesmo formulário da tela **Entrar** serve para os dois perfis. Na lista de co
 | **Sobre mim** (até 400 caracteres) | Colaborador | Colaborador, em **Meu perfil** | Equipe (para todos) |
 | **Telefone ou ramal** (até 30 caracteres) | Colaborador | Colaborador, em **Meu perfil** | Equipe (para todos) |
 | **Habilidades extras** (até 8) | Colaborador **sugere** | Gestor **aprova ou recusa**, em **Pendências** | Equipe (em verde); enviadas à IA **só depois de aprovadas** |
-| Senha | Colaborador | Colaborador (Meu perfil) ou gestor (gera senha temporária) | Nunca aparece para ninguém |
+| Senha | Colaborador | Colaborador (Meu perfil) ou admin (gera senha temporária) | Nunca aparece para ninguém |
 
 **Por que a habilidade precisa de aprovação?** A IA usa função e habilidades para decidir quem está apto para cada tarefa. Se o colaborador pudesse mudar as próprias habilidades sozinho, ele mudaria a distribuição das tarefas.
 
-## 3. Acesso a todos os logins (tela "Acessos e logins", só gestor)
+## 3. Acesso a todos os logins (tela "Acessos e logins", só admin)
 
-O gestor tem acesso a **todas as contas**, mas **nunca vê senhas**. As senhas são guardadas só como hash SHA-256 com sal, então nem o sistema consegue mostrá-las.
+O **admin** tem acesso a **todas as contas** (gestor e colaboradores), mas **nunca vê senhas**. O gestor não tem essa tela. As senhas são guardadas só como hash SHA-256 com sal, então nem o sistema consegue mostrá-las.
 
-| O que o gestor faz | Como funciona |
+| O que o admin faz | Como funciona |
 |---|---|
 | **Ver todas as contas** | Tabela com pessoa, login, perfil, situação da senha e último acesso |
-| **Entrar como** um colaborador | Abre o sistema exatamente como o colaborador vê. Uma faixa amarela avisa o tempo todo. Tudo o que for feito fica registrado como **"Gestor (como Nome)"**. O botão **Voltar para o gestor** encerra o modo |
-| **Redefinir senha** | Gera uma **senha temporária** de 8 caracteres, mostrada **uma única vez**. A senha antiga deixa de funcionar. No próximo login, o colaborador é **obrigado** a escolher uma senha nova (mínimo 6 caracteres) antes de entrar |
+| **Entrar como** o gestor ou um colaborador | Abre o sistema exatamente como a pessoa vê. Uma faixa amarela avisa o tempo todo. Tudo o que for feito fica registrado como **"Admin (como Nome)"**. O botão **Voltar para o admin** encerra o modo |
+| **Redefinir senha** de um colaborador | Gera uma **senha temporária** de 8 caracteres, mostrada **uma única vez**. A senha antiga deixa de funcionar. No próximo login, o colaborador é **obrigado** a escolher uma senha nova (mínimo 6 caracteres) antes de entrar |
 | **Ver o registro de acessos** | Cada entrada, "Entrar como", senha redefinida, senha alterada e tentativa com senha errada, com data e hora e filtro por pessoa |
 
 Situações da senha mostradas na tabela:
@@ -42,8 +43,10 @@ Situações da senha mostradas na tabela:
 | Situação | Significa |
 |---|---|
 | Senha inicial da demonstração | O colaborador ainda usa `1234` |
-| Senha temporária (troca obrigatória) | O gestor redefiniu; o colaborador ainda não entrou para trocar |
+| Senha temporária (troca obrigatória) | O admin redefiniu; o colaborador ainda não entrou para trocar |
 | Senha definida pelo colaborador | O colaborador escolheu a própria senha |
+
+As senhas do admin e do gestor ficam no servidor e não são redefinidas pela tela.
 
 Proteção contra tentativas: após 5 senhas erradas seguidas, o login do colaborador fica bloqueado por 30 segundos naquela aba.
 
@@ -60,7 +63,9 @@ Tudo fica no **painel da tarefa**: basta clicar no título da tarefa (em Minhas 
 
 | Função | Quem pode | Regras | Quem é avisado |
 |---|---|---|---|
-| Iniciar, concluir, reabrir | Responsável | Botões em Minhas tarefas | Gestor, ao concluir |
+| Iniciar (pegar a tarefa) | Responsável | Botão em Minhas tarefas. Registra a data e a hora em que pegou | — |
+| **Concluir** | Responsável | **Só com o formulário de conclusão preenchido** (ver seção 5.1) | Gestor |
+| Reabrir | Responsável | Volta para Em andamento e apaga a conclusão anterior; ao concluir de novo, o formulário é exigido outra vez | — |
 | Detalhar a tarefa | Responsável | Texto de 2 a 600 caracteres; não pode ser apagado | Gestor |
 | Checklist | Responsável e gestor | Até 30 passos; marcar, desmarcar e remover | — |
 | Links e arquivos | Responsável e gestor | Até 30 links; precisa começar com `http://` ou `https://`. O arquivo fica no serviço de origem (ex.: Google Drive), não no Delega.AI | — |
@@ -71,6 +76,24 @@ Tudo fica no **painel da tarefa**: basta clicar no título da tarefa (em Minhas 
 | **Devolver tarefa** | Responsável, tarefa aberta | Motivo obrigatório. A tarefa sai de Minhas tarefas e **deixa de contar na carga** da pessoa até o gestor decidir | Gestor |
 | Editar o próprio perfil | Colaborador | Sobre mim, telefone, sugerir habilidade | Gestor (habilidade) |
 | Trocar a própria senha | Colaborador | Exige a senha atual; nova senha com 6 ou mais caracteres e diferente de `1234` | — |
+
+### 5.1 Formulário de conclusão (obrigatório)
+
+Ao clicar em **Concluir**, abre o formulário. A tarefa só é concluída quando os dois campos estão preenchidos:
+
+| Campo | Regra |
+|---|---|
+| **Descrição do que foi feito** | Obrigatória, de 10 a 600 caracteres |
+| **Imagem de comprovação** | Obrigatória. **Enviar foto** (JPG, PNG ou WEBP, até 10 MB; o sistema reduz para no máximo 800 px) ou **Usar imagem de exemplo** (para a demonstração) |
+
+Ao concluir, ficam registradas e visíveis no cartão e no painel da tarefa:
+
+- **Pegou a tarefa**: data e hora em que o colaborador clicou em Iniciar (a primeira vez);
+- **Concluiu**: data e hora do envio do formulário;
+- **Tempo de execução**: a diferença entre as duas;
+- a descrição e a imagem enviadas.
+
+Se o gestor mover a tarefa para Concluída pelo Quadro, as datas também ficam registradas, mas sem formulário (o painel mostra "Concluída pelo gestor no Quadro, sem formulário de conclusão"). Se a tarefa for reatribuída para outra pessoa, as datas recomeçam para ela.
 
 Outros colaboradores **veem** as tarefas no Quadro (somente leitura) e podem abrir o painel, mas **não** comentam, detalham nem agem na tarefa de outra pessoa.
 
@@ -102,28 +125,30 @@ O sino no topo mostra as notificações de quem está logado. A bolinha vermelha
 
 ## 8. Tabela resumo de permissões
 
-| Ação | Gestor | Colaborador (responsável) | Outro colaborador |
-|---|:-:|:-:|:-:|
-| Criar demanda com IA / criar tarefa | ✔ | — | — |
-| Editar, mover e excluir qualquer tarefa | ✔ | — | — |
-| Ver o Quadro e a Equipe | ✔ | ✔ | ✔ |
-| Abrir o painel da tarefa | ✔ | ✔ | ✔ (leitura) |
-| Iniciar e concluir a tarefa | ✔ (pelo Quadro) | ✔ | — |
-| Detalhar a tarefa | — (edita a descrição) | ✔ | — |
-| Checklist e links | ✔ | ✔ | — |
-| Comentar | ✔ | ✔ | — |
-| Bloquear, pedir prazo, devolver | — | ✔ | — |
-| Aprovar prazo, resolver bloqueio, reatribuir | ✔ | — | — |
-| Aprovar habilidades | ✔ | — | — |
-| Ver Acessos e logins, Entrar como, Redefinir senha | ✔ | — | — |
-| Ver Histórico da IA | ✔ | — | — |
-| Editar Meu perfil e trocar a própria senha | — | ✔ | ✔ (o próprio) |
-| Ver a senha de alguém | ✘ ninguém | ✘ | ✘ |
+| Ação | Admin | Gestor | Colaborador (responsável) | Outro colaborador |
+|---|:-:|:-:|:-:|:-:|
+| Criar demanda com IA / criar tarefa | — | ✔ | — | — |
+| Editar, mover e excluir qualquer tarefa | — | ✔ | — | — |
+| Ver o Quadro e a Equipe | Só Equipe | ✔ | ✔ | ✔ |
+| Abrir o painel da tarefa | — | ✔ | ✔ | ✔ (leitura) |
+| Iniciar a tarefa | — | ✔ (pelo Quadro) | ✔ | — |
+| Concluir a tarefa | — | ✔ (pelo Quadro, sem formulário) | ✔ (formulário obrigatório) | — |
+| Detalhar a tarefa | — | — (edita a descrição) | ✔ | — |
+| Checklist e links | — | ✔ | ✔ | — |
+| Comentar | — | ✔ | ✔ | — |
+| Bloquear, pedir prazo, devolver | — | — | ✔ | — |
+| Aprovar prazo, resolver bloqueio, reatribuir | — | ✔ | — | — |
+| Aprovar habilidades | — | ✔ | — | — |
+| Ver Acessos e logins, Entrar como, Redefinir senha | ✔ | — | — | — |
+| Ver Histórico da IA | — | ✔ | — | — |
+| Editar Meu perfil e trocar a própria senha | — | — | ✔ | ✔ (o próprio) |
+| Ver a senha de alguém | ✘ | ✘ | ✘ | ✘ |
 
 ## 9. Limites desta versão (o que dizer na apresentação)
 
 - **Os dados ficam no navegador** (localStorage), como no resto do protótipo. O que um colaborador faz num computador só aparece para o gestor **no mesmo navegador**. Para uso real, com várias pessoas em computadores diferentes, é preciso um banco de dados no servidor.
-- As senhas dos colaboradores são conferidas **no navegador** (hash SHA-256 com sal). Isso impede que alguém as veja, mas não substitui um servidor de autenticação. A senha do gestor continua conferida no servidor.
+- As senhas dos colaboradores são conferidas **no navegador** (hash SHA-256 com sal). Isso impede que alguém as veja, mas não substitui um servidor de autenticação. As senhas do admin e do gestor continuam conferidas no servidor.
+- As imagens de conclusão ficam no navegador, reduzidas. Se o espaço do navegador acabar, o sistema avisa e a última alteração não é salva.
 - Nome, função, login e e-mail dos colaboradores vêm do cadastro fixo da demonstração; não há tela para cadastrar ou desativar pessoas.
 - Links são só endereços: o arquivo não é enviado ao Delega.AI.
-- "Redefinir demonstração" apaga tarefas, histórico, perfis, senhas, acessos e notificações deste navegador.
+- "Redefinir demonstração" (gestor ou admin) apaga tarefas, histórico, perfis, senhas, acessos e notificações deste navegador.

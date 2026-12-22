@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type {
   Credencial,
   Funcionario,
@@ -31,8 +31,8 @@ interface EstadoApp {
    * ao abrir o app de novo, a tela Entrar aparece.
    */
   sessao: boolean;
-  /** true quando o gestor está usando "Entrar como" um colaborador (só nesta aba). */
-  comoGestor: boolean;
+  /** true quando o admin está usando "Entrar como" outra conta (só nesta aba). */
+  comoAdmin: boolean;
   tarefas: Tarefa[];
   historico: RegistroIA[];
   /** Dados de perfil mantidos pelo colaborador, por id do funcionário. */
@@ -44,9 +44,9 @@ interface EstadoApp {
   notificacoes: Notificacao[];
 
   setPerfil: (p: Perfil) => void;
-  entrar: (p: Perfil, opcoes?: { comoGestor?: boolean }) => void;
-  /** Sai do "Entrar como" e volta para a conta do gestor. */
-  voltarParaGestor: () => void;
+  entrar: (p: Perfil, opcoes?: { comoAdmin?: boolean }) => void;
+  /** Sai do "Entrar como" e volta para a conta do admin. */
+  voltarParaAdmin: () => void;
   sair: () => void;
   inicializar: () => void;
 
@@ -74,7 +74,9 @@ interface EstadoApp {
 }
 
 const CHAVE_SESSAO = "delega-ai:sessao";
-const CHAVE_COMO_GESTOR = "delega-ai:como-gestor";
+/** Disparado quando o localStorage não tem mais espaço para salvar. */
+export const EVENTO_SEM_ESPACO = "delega-ai:sem-espaco";
+const CHAVE_COMO_ADMIN = "delega-ai:como-admin";
 const LIMITE_ACESSOS = 300;
 const LIMITE_NOTIFICACOES = 200;
 
@@ -86,6 +88,7 @@ export function novoId(prefixo: string) {
 }
 
 function nomeCurto(p: Perfil) {
+  if (p === "admin") return "Admin";
   return p === "gestor" ? "Gestor" : (buscarFuncionario(p)?.nome ?? "Colaborador");
 }
 
@@ -93,7 +96,7 @@ function nomeCurto(p: Perfil) {
 export function restaurarSessao() {
   useApp.setState({
     sessao: sessionStorage.getItem(CHAVE_SESSAO) === "1",
-    comoGestor: sessionStorage.getItem(CHAVE_COMO_GESTOR) === "1",
+    comoAdmin: sessionStorage.getItem(CHAVE_COMO_ADMIN) === "1",
   });
 }
 
@@ -121,15 +124,15 @@ export const useApp = create<EstadoApp>()(
         lida: false,
       });
       const evento = (tipo: TipoEvento, texto: string): EventoTarefa => {
-        const { perfil, comoGestor } = get();
-        return { id: novoId("e"), em: new Date().toISOString(), tipo, autor: perfil, comoGestor: comoGestor || undefined, texto };
+        const { perfil, comoAdmin } = get();
+        return { id: novoId("e"), em: new Date().toISOString(), tipo, autor: perfil, comoAdmin: comoAdmin || undefined, texto };
       };
 
       return {
         inicializado: false,
         perfil: "gestor",
         sessao: false,
-        comoGestor: false,
+        comoAdmin: false,
         tarefas: [],
         historico: [],
         perfis: {},
@@ -140,21 +143,21 @@ export const useApp = create<EstadoApp>()(
 
         setPerfil: (perfil) => set({ perfil }),
         entrar: (perfil, opcoes) => {
-          const comoGestor = !!opcoes?.comoGestor;
+          const comoAdmin = !!opcoes?.comoAdmin;
           sessionStorage.setItem(CHAVE_SESSAO, "1");
-          if (comoGestor) sessionStorage.setItem(CHAVE_COMO_GESTOR, "1");
-          else sessionStorage.removeItem(CHAVE_COMO_GESTOR);
-          set({ perfil, sessao: true, comoGestor });
-          get().registrarAcesso(perfil, comoGestor ? "entrar_como" : "login");
+          if (comoAdmin) sessionStorage.setItem(CHAVE_COMO_ADMIN, "1");
+          else sessionStorage.removeItem(CHAVE_COMO_ADMIN);
+          set({ perfil, sessao: true, comoAdmin });
+          get().registrarAcesso(perfil, comoAdmin ? "entrar_como" : "login");
         },
-        voltarParaGestor: () => {
-          sessionStorage.removeItem(CHAVE_COMO_GESTOR);
-          set({ perfil: "gestor", comoGestor: false });
+        voltarParaAdmin: () => {
+          sessionStorage.removeItem(CHAVE_COMO_ADMIN);
+          set({ perfil: "admin", comoAdmin: false });
         },
         sair: () => {
           sessionStorage.removeItem(CHAVE_SESSAO);
-          sessionStorage.removeItem(CHAVE_COMO_GESTOR);
-          set({ sessao: false, comoGestor: false });
+          sessionStorage.removeItem(CHAVE_COMO_ADMIN);
+          set({ sessao: false, comoAdmin: false });
         },
         inicializar: () => set((s) => (s.inicializado ? s : { inicializado: true, tarefas: tarefasDeExemplo() })),
 
@@ -173,11 +176,22 @@ export const useApp = create<EstadoApp>()(
             const extra: Partial<Tarefa> = {};
 
             if (dados.status && dados.status !== antes.status) {
+              const agora = new Date().toISOString();
               novosEventos.push(evento("status", `Status: ${STATUS_ROTULO[antes.status]} → ${STATUS_ROTULO[dados.status]}.`));
               if (s.perfil !== "gestor" && dados.status === "concluida") {
                 novasNotificacoes.push(notificacao("gestor", `${nomeCurto(s.perfil)} concluiu “${antes.titulo}”.`, id));
               }
-              if (dados.status === "concluida") extra.bloqueio = undefined;
+              // "Pegou a tarefa": a primeira vez que ela vai para Em andamento (ou direto para Concluída).
+              if (!antes.iniciadaEm && dados.status !== "a_fazer") extra.iniciadaEm = agora;
+              if (dados.status === "concluida") {
+                extra.bloqueio = undefined;
+                extra.concluidaEm = agora;
+              }
+              // Reabrir apaga a conclusão anterior: ao concluir de novo, o formulário é preenchido outra vez.
+              if (antes.status === "concluida") {
+                extra.concluidaEm = undefined;
+                extra.conclusao = undefined;
+              }
             }
             if (dados.responsavelId && dados.responsavelId !== antes.responsavelId) {
               novosEventos.push(
@@ -188,6 +202,10 @@ export const useApp = create<EstadoApp>()(
               extra.devolucao = undefined;
               extra.bloqueio = undefined;
               extra.pedidoPrazo = undefined;
+              // A nova pessoa começa do zero: datas e conclusão da anterior ficam só no histórico.
+              extra.iniciadaEm = undefined;
+              extra.concluidaEm = undefined;
+              extra.conclusao = undefined;
             } else if (
               !opcoes?.silencioso &&
               s.perfil === "gestor" &&
@@ -303,6 +321,18 @@ export const useApp = create<EstadoApp>()(
     {
       name: "delega-ai:v1",
       version: 2,
+      // Se o espaço do navegador acabar (imagens), avisa em vez de quebrar a tela.
+      storage: createJSONStorage(() => ({
+        getItem: (k) => localStorage.getItem(k),
+        removeItem: (k) => localStorage.removeItem(k),
+        setItem: (k, v) => {
+          try {
+            localStorage.setItem(k, v);
+          } catch {
+            window.dispatchEvent(new Event(EVENTO_SEM_ESPACO));
+          }
+        },
+      })),
       skipHydration: true,
       // v1 -> v2: os campos novos começam vazios (o merge com o estado inicial cuida disso).
       migrate: (salvo) => salvo as EstadoApp,
@@ -334,6 +364,7 @@ export function moverTarefa(id: string, status: Status) {
 
 /** Tela inicial de cada perfil. */
 export function inicioDoPerfil(perfil: Perfil) {
+  if (perfil === "admin") return "/acessos";
   return perfil === "gestor" ? "/nova-demanda" : "/minhas-tarefas";
 }
 

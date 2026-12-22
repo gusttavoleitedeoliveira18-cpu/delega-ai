@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import {
   Bell,
   Briefcase,
+  ShieldCheck,
   ChevronDown,
   Eye,
   History,
@@ -28,6 +29,7 @@ import { buscarFuncionario } from "@/lib/equipe";
 import { EMPRESA } from "@/lib/empresa";
 import { inicioDoPerfil, useApp, useHidratado } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { papelDe } from "@/lib/permissoes";
 import { formatarDataHora } from "@/lib/datas";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,10 +56,10 @@ import { CarregandoPagina } from "@/components/guarda-perfil";
 const NAV = [
   { href: "/nova-demanda", rotulo: "Nova demanda", icone: Sparkles, perfis: ["gestor"] },
   { href: "/minhas-tarefas", rotulo: "Minhas tarefas", icone: ListChecks, perfis: ["funcionario"] },
+  { href: "/acessos", rotulo: "Acessos e logins", icone: KeyRound, perfis: ["admin"] },
   { href: "/quadro", rotulo: "Quadro de tarefas", icone: KanbanSquare, perfis: ["gestor", "funcionario"] },
-  { href: "/equipe", rotulo: "Equipe", icone: Users, perfis: ["gestor", "funcionario"] },
+  { href: "/equipe", rotulo: "Equipe", icone: Users, perfis: ["admin", "gestor", "funcionario"] },
   { href: "/pendencias", rotulo: "Pendências", icone: Inbox, perfis: ["gestor"] },
-  { href: "/acessos", rotulo: "Acessos e logins", icone: KeyRound, perfis: ["gestor"] },
   { href: "/historico", rotulo: "Histórico da IA", icone: History, perfis: ["gestor"] },
   { href: "/perfil", rotulo: "Meu perfil", icone: UserRound, perfis: ["funcionario"] },
 ] as const;
@@ -95,7 +97,8 @@ function Logo() {
 function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
   const pathname = usePathname();
   const perfil = useApp((s) => s.perfil);
-  const tipo = perfil === "gestor" ? "gestor" : "funcionario";
+  const papel = papelDe(perfil);
+  const tipo = papel === "colaborador" ? "funcionario" : papel;
   const itens = NAV.filter((i) => (i.perfis as readonly string[]).includes(tipo));
   const pendencias = useContagemPendencias();
   return (
@@ -172,7 +175,7 @@ function RedefinirDemo() {
 }
 
 function Rodape() {
-  const gestor = useApp((s) => s.perfil === "gestor");
+  const gestor = useApp((s) => s.perfil === "gestor" || s.perfil === "admin");
   return (
     <div className="mt-auto space-y-3 border-t pt-4">
       {gestor && <RedefinirDemo />}
@@ -183,7 +186,7 @@ function Rodape() {
   );
 }
 
-function AvatarGestor({ className }: { className?: string }) {
+function AvatarGestor({ className, admin = false }: { className?: string; admin?: boolean }) {
   return (
     <span
       aria-hidden="true"
@@ -192,7 +195,7 @@ function AvatarGestor({ className }: { className?: string }) {
         className,
       )}
     >
-      <Briefcase className="size-4" />
+      {admin ? <ShieldCheck className="size-4" /> : <Briefcase className="size-4" />}
     </span>
   );
 }
@@ -202,8 +205,9 @@ function MenuUsuario() {
   const perfil = useApp((s) => s.perfil);
   const sair = useApp((s) => s.sair);
   const funcionario = buscarFuncionario(perfil);
-  const nome = funcionario ? funcionario.nome : "Gestor";
-  const papel = funcionario ? funcionario.funcao : EMPRESA.nome;
+  const admin = perfil === "admin";
+  const nome = funcionario ? funcionario.nome : admin ? "Admin" : "Gestor";
+  const papel = funcionario ? funcionario.funcao : admin ? "Administração dos acessos" : EMPRESA.nome;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -211,7 +215,7 @@ function MenuUsuario() {
           type="button"
           className="flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-accent data-[state=open]:bg-accent sm:rounded-xl sm:pr-3"
         >
-          {funcionario ? <Avatar funcionario={funcionario} tamanho="sm" className="size-8" /> : <AvatarGestor />}
+          {funcionario ? <Avatar funcionario={funcionario} tamanho="sm" className="size-8" /> : <AvatarGestor admin={admin} />}
           {/* O texto é o nome acessível do botão; no celular fica só para leitores de tela. */}
           <span className="sr-only text-left leading-tight sm:not-sr-only sm:block">
             <span className="block text-sm font-medium">{nome}</span>{" "}
@@ -244,20 +248,20 @@ function MenuUsuario() {
   );
 }
 
-/** Aviso fixo enquanto o gestor usa "Entrar como" um colaborador. */
-function FaixaComoGestor() {
+/** Aviso fixo enquanto o admin usa "Entrar como" outra conta. */
+function FaixaComoAdmin() {
   const router = useRouter();
-  const comoGestor = useApp((s) => s.comoGestor);
+  const comoAdmin = useApp((s) => s.comoAdmin);
   const perfil = useApp((s) => s.perfil);
-  const voltar = useApp((s) => s.voltarParaGestor);
-  if (!comoGestor) return null;
-  const nome = buscarFuncionario(perfil)?.nome ?? "colaborador";
+  const voltar = useApp((s) => s.voltarParaAdmin);
+  if (!comoAdmin) return null;
+  const nome = perfil === "gestor" ? "Gestor" : (buscarFuncionario(perfil)?.nome ?? "colaborador");
   return (
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
       <Eye className="size-4 shrink-0" aria-hidden="true" />
       <span className="flex-1">
-        Você é o <strong>gestor</strong> vendo o sistema como <strong>{nome}</strong>. O que fizer aqui fica registrado como
-        “Gestor (como {nome})”.
+        Você é o <strong>admin</strong> vendo o sistema como <strong>{nome}</strong>. O que fizer aqui fica registrado como
+        “Admin (como {nome})”.
       </span>
       <Button
         size="sm"
@@ -267,7 +271,7 @@ function FaixaComoGestor() {
           router.push("/acessos");
         }}
       >
-        Voltar para o gestor
+        Voltar para o admin
       </Button>
     </div>
   );
@@ -393,7 +397,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {pronto && <MenuUsuario />}
           </div>
         </header>
-        {pronto && <FaixaComoGestor />}
+        {pronto && <FaixaComoAdmin />}
         <main id="conteudo" tabIndex={-1} className="flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-10 lg:py-8">
           <div className="mx-auto w-full max-w-6xl">{pronto ? children : <CarregandoPagina />}</div>
         </main>

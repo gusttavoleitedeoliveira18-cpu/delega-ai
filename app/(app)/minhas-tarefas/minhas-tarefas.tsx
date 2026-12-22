@@ -14,6 +14,7 @@ import { GuardaPerfil } from "@/components/guarda-perfil";
 import { CartaoTarefa } from "@/components/cartao-tarefa";
 import { EstadoVazio } from "@/components/indicadores";
 import { DetalheTarefa } from "@/components/detalhe-tarefa";
+import { DialogoConcluir } from "@/components/dialogo-concluir";
 
 type Filtro = "abertas" | Status;
 const FILTROS: { valor: Filtro; rotulo: string }[] = [
@@ -39,6 +40,7 @@ function Conteudo() {
   const eu = buscarFuncionario(perfil);
   const [filtro, setFiltro] = useState<Filtro>("abertas");
   const [abertaId, setAbertaId] = useState<string | null>(null);
+  const [concluindoId, setConcluindoId] = useState<string | null>(null);
 
   // Tarefas devolvidas ao gestor saem da lista até ele reatribuir.
   const minhas = useMemo(() => tarefas.filter((t) => t.responsavelId === perfil && !t.devolucao), [tarefas, perfil]);
@@ -50,8 +52,7 @@ function Conteudo() {
 
   function mudar(id: string, titulo: string, status: Status) {
     atualizarTarefa(id, { status });
-    if (status === "concluida") toast.success("Tarefa concluída!", { description: titulo });
-    else toast(`Status: ${STATUS_ROTULO[status]}`, { description: titulo });
+    toast(`Status: ${STATUS_ROTULO[status]}`, { description: titulo });
   }
 
   return (
@@ -71,7 +72,7 @@ function Conteudo() {
       )}
 
       <p className="mb-3 text-sm text-muted-foreground">
-        Clique no título da tarefa para detalhar a descrição, montar o checklist, anexar links, comentar, avisar que está
+        Para concluir, preencha o formulário de conclusão (descrição e imagem). Clique no título da tarefa para detalhar a descrição, montar o checklist, anexar links, comentar, avisar que está
         bloqueado, pedir mais prazo ou devolver a tarefa.
       </p>
 
@@ -117,7 +118,7 @@ function Conteudo() {
                           </Button>
                         )}
                         {t.status === "em_andamento" && (
-                          <Button size="sm" onClick={() => mudar(t.id, t.titulo, "concluida")} aria-label={`Concluir: ${t.titulo}`}>
+                          <Button size="sm" onClick={() => setConcluindoId(t.id)} aria-label={`Concluir: ${t.titulo}`}>
                             <CheckCheck aria-hidden="true" /> Concluir
                           </Button>
                         )}
@@ -136,6 +137,8 @@ function Conteudo() {
         )}
       </div>
       <DetalheTarefa tarefaId={abertaId} aoFechar={() => setAbertaId(null)} />
+      {/* Concluir exige o formulário (descrição + imagem). */}
+      <DialogoConcluir tarefa={tarefas.find((t) => t.id === concluindoId) ?? null} aoFechar={() => setConcluindoId(null)} />
     </>
   );
 }

@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { ThemeProvider, useTheme } from "next-themes";
 import { MotionConfig } from "motion/react";
-import { Toaster } from "sonner";
-import { restaurarSessao, useApp, useHidratado } from "@/lib/store";
+import { Toaster, toast } from "sonner";
+import { EVENTO_SEM_ESPACO, restaurarSessao, useApp, useHidratado } from "@/lib/store";
 
 function Hidratacao() {
   const marcar = useHidratado((s) => s.marcar);
@@ -15,6 +15,15 @@ function Hidratacao() {
       marcar();
     });
   }, [marcar]);
+  useEffect(() => {
+    const avisar = () =>
+      toast.error("O espaço deste navegador acabou.", {
+        id: "sem-espaco",
+        description: "A última alteração não foi salva. Use imagens menores ou Redefinir demonstração.",
+      });
+    window.addEventListener(EVENTO_SEM_ESPACO, avisar);
+    return () => window.removeEventListener(EVENTO_SEM_ESPACO, avisar);
+  }, []);
   return null;
 }
 
