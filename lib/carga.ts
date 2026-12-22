@@ -4,10 +4,11 @@ import { EQUIPE } from "./equipe";
 /** Referência visual da barra: 5 tarefas abertas = barra cheia. */
 export const CARGA_REFERENCIA = 5;
 
+/** Tarefas abertas por pessoa. Tarefa devolvida ao gestor não conta para quem devolveu. */
 export function contarAbertas(tarefas: Tarefa[]) {
   const cargas: Record<string, number> = Object.fromEntries(EQUIPE.map((f) => [f.id, 0]));
   for (const t of tarefas) {
-    if (t.status !== "concluida" && t.responsavelId in cargas) cargas[t.responsavelId] += 1;
+    if (t.status !== "concluida" && !t.devolucao && t.responsavelId in cargas) cargas[t.responsavelId] += 1;
   }
   return cargas;
 }

@@ -53,6 +53,7 @@ export async function POST(request: Request) {
     comando: entrada.data.comando,
     hoje,
     diaSemana: diaDaSemana(hoje),
+    habilidadesExtras: entrada.data.habilidadesExtras,
   });
   let modelo = modeloConfigurado();
   const inicio = performance.now();

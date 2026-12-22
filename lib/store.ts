@@ -2,80 +2,320 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Perfil, RegistroIA, Status, Tarefa } from "./tipos";
+import type {
+  Credencial,
+  Funcionario,
+  EventoTarefa,
+  Notificacao,
+  Perfil,
+  PerfilColaborador,
+  RegistroAcesso,
+  RegistroIA,
+  Status,
+  SugestaoHabilidade,
+  Tarefa,
+  TipoAcesso,
+  TipoEvento,
+} from "./tipos";
+import { STATUS_ROTULO } from "./tipos";
 import { tarefasDeExemplo } from "./seed";
+import { buscarFuncionario, habilidadesDe } from "./equipe";
+
+export const PERFIL_VAZIO: PerfilColaborador = { sobre: "", telefone: "", habilidadesAprovadas: [] };
 
 interface EstadoApp {
   inicializado: boolean;
   perfil: Perfil;
   /**
-   * Há um perfil "logado" (demonstração sem senha). Fica só nesta aba (sessionStorage):
-   * ao abrir o app de novo, a tela Entrar aparece e é preciso clicar para entrar.
+   * Há um perfil "logado". Fica só nesta aba (sessionStorage):
+   * ao abrir o app de novo, a tela Entrar aparece.
    */
   sessao: boolean;
+  /** true quando o gestor está usando "Entrar como" um colaborador (só nesta aba). */
+  comoGestor: boolean;
   tarefas: Tarefa[];
   historico: RegistroIA[];
+  /** Dados de perfil mantidos pelo colaborador, por id do funcionário. */
+  perfis: Record<string, PerfilColaborador>;
+  /** Hash da senha de cada colaborador. Sem registro = senha inicial da demonstração. */
+  credenciais: Record<string, Credencial>;
+  acessos: RegistroAcesso[];
+  sugestoesHabilidade: SugestaoHabilidade[];
+  notificacoes: Notificacao[];
+
   setPerfil: (p: Perfil) => void;
-  entrar: (p: Perfil) => void;
+  entrar: (p: Perfil, opcoes?: { comoGestor?: boolean }) => void;
+  /** Sai do "Entrar como" e volta para a conta do gestor. */
+  voltarParaGestor: () => void;
   sair: () => void;
   inicializar: () => void;
+
   adicionarTarefa: (t: Tarefa) => void;
-  atualizarTarefa: (id: string, dados: Partial<Omit<Tarefa, "id">>) => void;
+  /** Atualiza a tarefa e registra automaticamente mudança de status e de responsável. */
+  atualizarTarefa: (id: string, dados: Partial<Omit<Tarefa, "id">>, opcoes?: { silencioso?: boolean }) => void;
   excluirTarefa: (id: string) => void;
+  /** Registra um evento na tarefa (autor = perfil atual). */
+  registrarEvento: (tarefaId: string, tipo: TipoEvento, texto: string) => void;
+
   registrarIA: (r: RegistroIA) => void;
   atualizarRegistro: (id: string, dados: Partial<RegistroIA>) => void;
+
+  atualizarPerfilColaborador: (id: string, dados: Partial<Omit<PerfilColaborador, "habilidadesAprovadas">>) => void;
+  definirCredencial: (id: string, c: Credencial) => void;
+  registrarAcesso: (perfil: Perfil, tipo: TipoAcesso) => void;
+  sugerirHabilidade: (funcionarioId: string, habilidade: string) => void;
+  responderSugestao: (id: string, aprovar: boolean) => void;
+  removerHabilidadeAprovada: (funcionarioId: string, habilidade: string) => void;
+
+  notificar: (para: Perfil, texto: string, tarefaId?: string) => void;
+  marcarNotificacoesLidas: (para: Perfil) => void;
+
   redefinirDemonstracao: () => void;
 }
 
 const CHAVE_SESSAO = "delega-ai:sessao";
+const CHAVE_COMO_GESTOR = "delega-ai:como-gestor";
+const LIMITE_ACESSOS = 300;
+const LIMITE_NOTIFICACOES = 200;
+
+/** Campos que, editados pelo gestor, geram aviso ao responsável. */
+const CAMPOS_DO_GESTOR = ["titulo", "descricao", "prazo", "prioridade", "categoria"];
+
+export function novoId(prefixo: string) {
+  return `${prefixo}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function nomeCurto(p: Perfil) {
+  return p === "gestor" ? "Gestor" : (buscarFuncionario(p)?.nome ?? "Colaborador");
+}
 
 /** Lê a sessão desta aba (chamado depois de carregar o estado salvo). */
 export function restaurarSessao() {
-  useApp.setState({ sessao: sessionStorage.getItem(CHAVE_SESSAO) === "1" });
+  useApp.setState({
+    sessao: sessionStorage.getItem(CHAVE_SESSAO) === "1",
+    comoGestor: sessionStorage.getItem(CHAVE_COMO_GESTOR) === "1",
+  });
 }
+
+const estadoInicialDados = () => ({
+  inicializado: true,
+  perfil: "gestor" as Perfil,
+  tarefas: tarefasDeExemplo(),
+  historico: [] as RegistroIA[],
+  perfis: {} as Record<string, PerfilColaborador>,
+  credenciais: {} as Record<string, Credencial>,
+  acessos: [] as RegistroAcesso[],
+  sugestoesHabilidade: [] as SugestaoHabilidade[],
+  notificacoes: [] as Notificacao[],
+});
 
 export const useApp = create<EstadoApp>()(
   persist(
-    (set) => ({
-      inicializado: false,
-      perfil: "gestor",
-      sessao: false,
-      tarefas: [],
-      historico: [],
-      setPerfil: (perfil) => set({ perfil }),
-      entrar: (perfil) => {
-        sessionStorage.setItem(CHAVE_SESSAO, "1");
-        set({ perfil, sessao: true });
-      },
-      sair: () => {
-        sessionStorage.removeItem(CHAVE_SESSAO);
-        set({ sessao: false });
-      },
-      inicializar: () =>
-        set((s) => (s.inicializado ? s : { inicializado: true, tarefas: tarefasDeExemplo() })),
-      adicionarTarefa: (t) => set((s) => ({ tarefas: [t, ...s.tarefas] })),
-      atualizarTarefa: (id, dados) =>
-        set((s) => ({
-          tarefas: s.tarefas.map((t) =>
-            t.id === id ? { ...t, ...dados, atualizadaEm: new Date().toISOString() } : t,
-          ),
-        })),
-      excluirTarefa: (id) => set((s) => ({ tarefas: s.tarefas.filter((t) => t.id !== id) })),
-      registrarIA: (r) => set((s) => ({ historico: [r, ...s.historico] })),
-      atualizarRegistro: (id, dados) =>
-        set((s) => ({ historico: s.historico.map((r) => (r.id === id ? { ...r, ...dados } : r)) })),
-      redefinirDemonstracao: () =>
-        set({ inicializado: true, perfil: "gestor", tarefas: tarefasDeExemplo(), historico: [] }),
-    }),
+    (set, get) => {
+      const notificacao = (para: Perfil, texto: string, tarefaId?: string): Notificacao => ({
+        id: novoId("n"),
+        em: new Date().toISOString(),
+        para,
+        texto,
+        tarefaId,
+        lida: false,
+      });
+      const evento = (tipo: TipoEvento, texto: string): EventoTarefa => {
+        const { perfil, comoGestor } = get();
+        return { id: novoId("e"), em: new Date().toISOString(), tipo, autor: perfil, comoGestor: comoGestor || undefined, texto };
+      };
+
+      return {
+        inicializado: false,
+        perfil: "gestor",
+        sessao: false,
+        comoGestor: false,
+        tarefas: [],
+        historico: [],
+        perfis: {},
+        credenciais: {},
+        acessos: [],
+        sugestoesHabilidade: [],
+        notificacoes: [],
+
+        setPerfil: (perfil) => set({ perfil }),
+        entrar: (perfil, opcoes) => {
+          const comoGestor = !!opcoes?.comoGestor;
+          sessionStorage.setItem(CHAVE_SESSAO, "1");
+          if (comoGestor) sessionStorage.setItem(CHAVE_COMO_GESTOR, "1");
+          else sessionStorage.removeItem(CHAVE_COMO_GESTOR);
+          set({ perfil, sessao: true, comoGestor });
+          get().registrarAcesso(perfil, comoGestor ? "entrar_como" : "login");
+        },
+        voltarParaGestor: () => {
+          sessionStorage.removeItem(CHAVE_COMO_GESTOR);
+          set({ perfil: "gestor", comoGestor: false });
+        },
+        sair: () => {
+          sessionStorage.removeItem(CHAVE_SESSAO);
+          sessionStorage.removeItem(CHAVE_COMO_GESTOR);
+          set({ sessao: false, comoGestor: false });
+        },
+        inicializar: () => set((s) => (s.inicializado ? s : { inicializado: true, tarefas: tarefasDeExemplo() })),
+
+        adicionarTarefa: (t) =>
+          set((s) => ({
+            tarefas: [t, ...s.tarefas],
+            notificacoes: [notificacao(t.responsavelId, `Nova tarefa para você: “${t.titulo}”.`, t.id), ...s.notificacoes],
+          })),
+
+        atualizarTarefa: (id, dados, opcoes) =>
+          set((s) => {
+            const antes = s.tarefas.find((t) => t.id === id);
+            if (!antes) return s;
+            const novosEventos: EventoTarefa[] = [];
+            const novasNotificacoes: Notificacao[] = [];
+            const extra: Partial<Tarefa> = {};
+
+            if (dados.status && dados.status !== antes.status) {
+              novosEventos.push(evento("status", `Status: ${STATUS_ROTULO[antes.status]} → ${STATUS_ROTULO[dados.status]}.`));
+              if (s.perfil !== "gestor" && dados.status === "concluida") {
+                novasNotificacoes.push(notificacao("gestor", `${nomeCurto(s.perfil)} concluiu “${antes.titulo}”.`, id));
+              }
+              if (dados.status === "concluida") extra.bloqueio = undefined;
+            }
+            if (dados.responsavelId && dados.responsavelId !== antes.responsavelId) {
+              novosEventos.push(
+                evento("reatribuicao", `Responsável: ${nomeCurto(antes.responsavelId)} → ${nomeCurto(dados.responsavelId)}.`),
+              );
+              novasNotificacoes.push(notificacao(dados.responsavelId, `Nova tarefa para você: “${antes.titulo}”.`, id));
+              // Reatribuir encerra a devolução, o bloqueio e o pedido de prazo da pessoa anterior.
+              extra.devolucao = undefined;
+              extra.bloqueio = undefined;
+              extra.pedidoPrazo = undefined;
+            } else if (
+              !opcoes?.silencioso &&
+              s.perfil === "gestor" &&
+              Object.keys(dados).some((k) => CAMPOS_DO_GESTOR.includes(k))
+            ) {
+              novasNotificacoes.push(notificacao(antes.responsavelId, `O gestor atualizou “${antes.titulo}”.`, id));
+            }
+
+            return {
+              tarefas: s.tarefas.map((t) =>
+                t.id === id
+                  ? {
+                      ...t,
+                      ...dados,
+                      ...extra,
+                      eventos: [...(t.eventos ?? []), ...novosEventos],
+                      atualizadaEm: new Date().toISOString(),
+                    }
+                  : t,
+              ),
+              notificacoes: [...novasNotificacoes, ...s.notificacoes].slice(0, LIMITE_NOTIFICACOES),
+            };
+          }),
+
+        excluirTarefa: (id) => set((s) => ({ tarefas: s.tarefas.filter((t) => t.id !== id) })),
+
+        registrarEvento: (tarefaId, tipo, texto) =>
+          set((s) => ({
+            tarefas: s.tarefas.map((t) =>
+              t.id === tarefaId
+                ? { ...t, eventos: [...(t.eventos ?? []), evento(tipo, texto)], atualizadaEm: new Date().toISOString() }
+                : t,
+            ),
+          })),
+
+        registrarIA: (r) => set((s) => ({ historico: [r, ...s.historico] })),
+        atualizarRegistro: (id, dados) =>
+          set((s) => ({ historico: s.historico.map((r) => (r.id === id ? { ...r, ...dados } : r)) })),
+
+        atualizarPerfilColaborador: (id, dados) =>
+          set((s) => ({ perfis: { ...s.perfis, [id]: { ...PERFIL_VAZIO, ...s.perfis[id], ...dados } } })),
+
+        definirCredencial: (id, c) => set((s) => ({ credenciais: { ...s.credenciais, [id]: c } })),
+
+        registrarAcesso: (perfil, tipo) =>
+          set((s) => ({
+            acessos: [{ id: novoId("a"), em: new Date().toISOString(), perfil, tipo }, ...s.acessos].slice(0, LIMITE_ACESSOS),
+          })),
+
+        sugerirHabilidade: (funcionarioId, habilidade) =>
+          set((s) => ({
+            sugestoesHabilidade: [
+              { id: novoId("h"), funcionarioId, habilidade, status: "pendente", criadaEm: new Date().toISOString() },
+              ...s.sugestoesHabilidade,
+            ],
+            notificacoes: [
+              notificacao("gestor", `${nomeCurto(funcionarioId)} sugeriu a habilidade “${habilidade}”.`),
+              ...s.notificacoes,
+            ],
+          })),
+
+        responderSugestao: (id, aprovar) =>
+          set((s) => {
+            const sug = s.sugestoesHabilidade.find((h) => h.id === id);
+            if (!sug || sug.status !== "pendente") return s;
+            const perfilAtual = { ...PERFIL_VAZIO, ...s.perfis[sug.funcionarioId] };
+            const perfis = aprovar
+              ? {
+                  ...s.perfis,
+                  [sug.funcionarioId]: {
+                    ...perfilAtual,
+                    habilidadesAprovadas: [...perfilAtual.habilidadesAprovadas, sug.habilidade],
+                  },
+                }
+              : s.perfis;
+            return {
+              perfis,
+              sugestoesHabilidade: s.sugestoesHabilidade.map((h) =>
+                h.id === id ? { ...h, status: aprovar ? "aprovado" : "recusado", respondidaEm: new Date().toISOString() } : h,
+              ),
+              notificacoes: [
+                notificacao(
+                  sug.funcionarioId,
+                  aprovar
+                    ? `O gestor aprovou a habilidade “${sug.habilidade}”. Ela já conta na análise da IA.`
+                    : `O gestor recusou a habilidade “${sug.habilidade}”.`,
+                ),
+                ...s.notificacoes,
+              ],
+            };
+          }),
+
+        removerHabilidadeAprovada: (funcionarioId, habilidade) =>
+          set((s) => {
+            const p = { ...PERFIL_VAZIO, ...s.perfis[funcionarioId] };
+            return {
+              perfis: {
+                ...s.perfis,
+                [funcionarioId]: { ...p, habilidadesAprovadas: p.habilidadesAprovadas.filter((h) => h !== habilidade) },
+              },
+            };
+          }),
+
+        notificar: (para, texto, tarefaId) =>
+          set((s) => ({ notificacoes: [notificacao(para, texto, tarefaId), ...s.notificacoes].slice(0, LIMITE_NOTIFICACOES) })),
+
+        marcarNotificacoesLidas: (para) =>
+          set((s) => ({ notificacoes: s.notificacoes.map((n) => (n.para === para ? { ...n, lida: true } : n)) })),
+
+        redefinirDemonstracao: () => set(estadoInicialDados()),
+      };
+    },
     {
       name: "delega-ai:v1",
-      version: 1,
+      version: 2,
       skipHydration: true,
+      // v1 -> v2: os campos novos começam vazios (o merge com o estado inicial cuida disso).
+      migrate: (salvo) => salvo as EstadoApp,
       partialize: (s) => ({
         inicializado: s.inicializado,
         perfil: s.perfil,
         tarefas: s.tarefas,
         historico: s.historico,
+        perfis: s.perfis,
+        credenciais: s.credenciais,
+        acessos: s.acessos,
+        sugestoesHabilidade: s.sugestoesHabilidade,
+        notificacoes: s.notificacoes,
       }),
     },
   ),
@@ -95,4 +335,16 @@ export function moverTarefa(id: string, status: Status) {
 /** Tela inicial de cada perfil. */
 export function inicioDoPerfil(perfil: Perfil) {
   return perfil === "gestor" ? "/nova-demanda" : "/minhas-tarefas";
+}
+
+/** Perfil completo (com valores padrão) de um colaborador. */
+export function usePerfilColaborador(id: string) {
+  const p = useApp((s) => s.perfis[id]);
+  return { ...PERFIL_VAZIO, ...p };
+}
+
+/** Habilidades de cada pessoa como a IA vê: cadastro + aprovadas pelo gestor. */
+export function useHabilidadesDe() {
+  const perfis = useApp((s) => s.perfis);
+  return (f: Funcionario) => habilidadesDe(f, perfis[f.id]?.habilidadesAprovadas);
 }

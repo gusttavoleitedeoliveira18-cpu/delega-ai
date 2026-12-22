@@ -23,6 +23,7 @@ import { CabecalhoPagina } from "@/components/app-shell";
 import { CarregandoPagina } from "@/components/guarda-perfil";
 import { CartaoTarefa } from "@/components/cartao-tarefa";
 import { DialogoTarefa } from "@/components/dialogos-tarefa";
+import { DetalheTarefa } from "@/components/detalhe-tarefa";
 
 const ICONE_STATUS: Record<Status, typeof CircleDot> = {
   a_fazer: CircleDashed,
@@ -48,6 +49,7 @@ export function Quadro() {
   const [prioridade, setPrioridade] = useState("todas");
   const [editando, setEditando] = useState<Tarefa | null>(null);
   const [excluindo, setExcluindo] = useState<Tarefa | null>(null);
+  const [abertaId, setAbertaId] = useState<string | null>(null);
 
   const filtradas = useMemo(
     () =>
@@ -65,7 +67,7 @@ export function Quadro() {
     <>
       <CabecalhoPagina
         titulo="Quadro de tarefas"
-        descricao={ehGestor ? "Acompanhe e mova as tarefas da equipe." : "Visão geral das tarefas da equipe (somente leitura)."}
+        descricao={ehGestor ? "Acompanhe e mova as tarefas da equipe. Clique no título para ver detalhes, comentários e pedidos." : "Visão geral das tarefas da equipe (somente leitura). Clique no título para ver os detalhes."}
       >
         {ehGestor && (
           <Button asChild>
@@ -124,6 +126,7 @@ export function Quadro() {
                     <li key={t.id}>
                       <CartaoTarefa
                         tarefa={t}
+                        aoAbrir={() => setAbertaId(t.id)}
                         acoes={
                           ehGestor ? (
                             <MenuAcoes
@@ -153,6 +156,7 @@ export function Quadro() {
         })}
       </div>
 
+      <DetalheTarefa tarefaId={abertaId} aoFechar={() => setAbertaId(null)} />
       <DialogoTarefa
         aberto={!!editando}
         aoMudar={(v) => !v && setEditando(null)}

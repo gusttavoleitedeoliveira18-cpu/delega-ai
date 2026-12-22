@@ -6,7 +6,7 @@ import { Sparkles } from "lucide-react";
 import { CATEGORIAS, PRIORIDADES, PRIORIDADE_ROTULO, type Categoria, type Prioridade } from "@/lib/tipos";
 import { EQUIPE } from "@/lib/equipe";
 import { contarAbertas } from "@/lib/carga";
-import { useApp } from "@/lib/store";
+import { useApp, useHabilidadesDe } from "@/lib/store";
 import { hojeISO } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -202,6 +202,7 @@ export function DialogoTrocarResponsavel({
   const tarefas = useApp((s) => s.tarefas);
   const cargas = useMemo(() => contarAbertas(tarefas), [tarefas]);
   const [escolhido, setEscolhido] = useState(atualId);
+  const habilidadesDe = useHabilidadesDe();
   const ordenada = useMemo(() => [...EQUIPE].sort((a, b) => cargas[a.id] - cargas[b.id]), [cargas]);
 
   return (
@@ -250,7 +251,7 @@ export function DialogoTrocarResponsavel({
                       </span>
                     )}
                   </span>
-                  <span className="text-xs text-muted-foreground">{f.funcao} · {f.habilidades.join(", ")}</span>
+                  <span className="text-xs text-muted-foreground">{f.funcao} · {habilidadesDe(f).join(", ")}</span>
                   {alt && <span className="text-xs text-muted-foreground italic">“{alt.motivo}”</span>}
                   <BarraCarga abertas={cargas[f.id]} />
                 </span>

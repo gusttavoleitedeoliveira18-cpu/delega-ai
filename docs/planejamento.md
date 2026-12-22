@@ -34,8 +34,12 @@
 | RF07 | Página Equipe com função, habilidades e barra de carga |
 | RF08 | Minhas tarefas (funcionário): lista com mudança de status |
 | RF09 | Histórico da IA: comando, sugerido, final, aceitou/trocou, confiança, tempo de resposta e taxa de aceitação |
-| RF10 | Tela de entrada: login e senha do gestor (conferidos no servidor) e acesso dos funcionários com um clique; opção Sair. **Decisão:** substitui o seletor "Ver como" do briefing inicial, para parecer um sistema real |
+| RF10 | Tela de entrada: login e senha para o gestor (conferidos no servidor) e para cada colaborador (clicar no nome preenche o login); opção Sair. **Decisão:** substitui o seletor "Ver como" do briefing inicial, para parecer um sistema real |
 | RF11 | Criação manual de tarefa quando a IA falha ou quando o gestor prefere |
+| RF12 | Perfis detalhados: cada colaborador tem login, e-mail, função, "na empresa desde", "Sobre mim", telefone e habilidades. O colaborador sugere habilidades e o gestor aprova; só as aprovadas entram na análise da IA |
+| RF13 | Acesso a todos os logins (gestor): lista de contas, situação da senha, último acesso, "Entrar como" um colaborador (com registro), redefinir senha com senha temporária e registro de acessos. Ninguém vê senhas |
+| RF14 | O colaborador detalha a tarefa numa área própria ("Detalhes do colaborador"), sem alterar a descrição do gestor |
+| RF15 | Funções do colaborador: checklist, links de arquivos, comentários, "Estou bloqueado", "Pedir mais prazo" e "Devolver tarefa" (motivo obrigatório), com tela de Pendências para o gestor decidir e notificações para os dois lados |
 
 ### Não funcionais
 
@@ -47,7 +51,8 @@
 | RNF04 Acessibilidade | Meta: Lighthouse Accessibility ≥ 95. Foco visível, teclado, rótulos, contraste AA, movimento reduzido |
 | RNF05 Usabilidade | Visual de produto SaaS, responsivo (celular a desktop) e modo escuro |
 | RNF06 Ética/privacidade | Só dados fictícios. A IA recebe apenas função e habilidades (a carga é aplicada pelo servidor). Aviso de IA visível |
-| RNF07 Auditabilidade | Toda análise fica registrada no histórico e pode ser exportada em CSV |
+| RNF07 Auditabilidade | Toda análise fica registrada no histórico e pode ser exportada em CSV. Cada tarefa guarda o histórico de quem fez o quê e quando, e os acessos ficam registrados |
+| RNF08 Segurança dos acessos | Senhas dos colaboradores guardadas só como hash SHA-256 com sal; senha temporária com troca obrigatória; limite de 5 tentativas erradas seguidas |
 
 ## Passo 3: Proposta da solução e planejamento
 

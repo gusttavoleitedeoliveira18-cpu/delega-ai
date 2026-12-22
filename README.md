@@ -4,7 +4,7 @@ Plataforma web em que o gestor escreve um pedido em linguagem natural e a IA tra
 
 Projeto final do **Desafio 08: Projeto Integrador, Desenvolvimento de Aplicação com IA** (SENAI). Organização de exemplo: **Vértice Comercial Ltda.**, distribuidora de materiais de escritório e papelaria. Empresa, pessoas e tarefas são **fictícias**.
 
-**Aplicação publicada:** https://delega-ai-tau.vercel.app (login do gestor: `Gestor123` / `1234`)
+**Aplicação publicada:** https://delega-ai-tau.vercel.app (login do gestor: `Gestor123` / `1234`; colaboradores: `matheus.vieira`, `kaick.moreira`, `alissa.reis`, `beatriz.sales`, `joao.pacheco`, `gustavo.oliveira`, senha inicial `1234`)
 
 ## Funcionalidades
 
@@ -13,9 +13,16 @@ Projeto final do **Desafio 08: Projeto Integrador, Desenvolvimento de Aplicaçã
 | **Nova demanda** (gestor) | Campo de comando, exemplos prontos, análise pela IA, prévia com justificativa e confiança, botões Confirmar / Trocar responsável / Editar / Descartar, criação manual |
 | **Quadro de tarefas** | Kanban com 3 colunas (A fazer, Em andamento, Concluída), filtros por pessoa e prioridade, mover/editar/excluir pelo menu (teclado) |
 | **Equipe** | Cards com função, habilidades e barra de carga de trabalho |
-| **Minhas tarefas** (funcionário) | Lista com Iniciar → Concluir → Reabrir |
+| **Minhas tarefas** (colaborador) | Lista com Iniciar → Concluir → Reabrir. Clicar no título abre o painel da tarefa |
+| **Painel da tarefa** | Descrição do gestor, **detalhes do colaborador**, checklist, links, comentários, **Estou bloqueado**, **Pedir mais prazo**, **Devolver tarefa** e histórico completo |
+| **Meu perfil** (colaborador) | "Sobre mim", telefone, sugestão de habilidades (aprovadas pelo gestor) e troca de senha |
+| **Pendências** (gestor) | Pedidos de prazo, bloqueios, devoluções e habilidades sugeridas, com aprovar / recusar / reatribuir |
+| **Acessos e logins** (gestor) | Todas as contas, situação da senha, último acesso, **Entrar como** um colaborador, **Redefinir senha** (senha temporária) e registro de acessos |
+| **Notificações** | Sino no topo com os avisos de cada perfil |
 | **Histórico da IA** (gestor) | Registro de cada análise (comando, sugerido, decisão, confiança, tempo), taxa de aceitação, tempo médio e exportação CSV |
-| **Entrar** | Login do gestor (padrão da demonstração: **Gestor123** / **1234**, conferido no servidor). Funcionários entram com um clique no próprio nome. O menu do usuário, no topo, tem a opção Sair |
+| **Entrar** | Um formulário de login e senha para todos. Gestor: **Gestor123** / **1234**, conferido no servidor. Colaboradores: login próprio, senha inicial **1234** (clicar no nome preenche o login). Senha temporária obriga a troca antes de entrar. O menu do usuário, no topo, tem a opção Sair |
+
+Regras completas de perfis, acessos e permissões: [`docs/perfis-e-permissoes.md`](docs/perfis-e-permissoes.md).
 
 Pedido vago: a IA lista o que falta e não cria tarefa. Pedido sem prazo: a tarefa só é confirmada depois que o gestor define o prazo. IA indisponível: o gestor cria a tarefa manualmente.
 
@@ -77,7 +84,8 @@ flowchart LR
 
 ## Limitações conhecidas
 
-- **Sem banco de dados e login simplificado**: tarefas e histórico ficam no localStorage de cada navegador. A senha do gestor é conferida no servidor, mas há um só gestor, sem cadastro nem recuperação de senha, e a sessão fica só na aba do navegador. Funcionários entram sem senha.
+- **Sem banco de dados**: tarefas, histórico, perfis, senhas dos colaboradores, acessos e notificações ficam no localStorage de cada navegador. O que um colaborador faz só aparece para o gestor no mesmo navegador.
+- **Login simplificado**: a senha do gestor é conferida no servidor, mas há um só gestor, sem cadastro nem recuperação de senha. As senhas dos colaboradores são conferidas no navegador (hash SHA-256 com sal), o que impede que sejam vistas, mas não substitui um servidor de autenticação. A sessão fica só na aba do navegador. Não há tela para cadastrar ou desativar pessoas.
 - O limite de requisições por IP fica em memória (melhor esforço em ambiente serverless).
 - A confiança é **declarada pelo próprio modelo**, não é uma probabilidade calibrada.
 - O plano gratuito do Gemini tem cota. Quando ela acaba, o app mostra o erro e oferece a criação manual.
@@ -119,6 +127,7 @@ Passo a passo completo em [`docs/implantacao.md`](docs/implantacao.md).
 ## Documentação do projeto
 
 - [`docs/planejamento.md`](docs/planejamento.md): Ação 1 (problema, requisitos, proposta e cronograma)
+- [`docs/perfis-e-permissoes.md`](docs/perfis-e-permissoes.md): perfis, acessos, funções do colaborador e quem pode fazer o quê
 - [`docs/implantacao.md`](docs/implantacao.md): Ação 3 (ambiente, publicação e variáveis)
 - [`docs/testes.md`](docs/testes.md): Ação 3 (validação de funcionamento, desempenho e acessibilidade na versão publicada: 15/15 acertos, tempo médio da IA 3,1 s, Lighthouse desktop 100)
 - [`docs/evidencias/`](docs/evidencias/): prints, CSV do histórico, relatórios do Lighthouse e scripts usados nos testes

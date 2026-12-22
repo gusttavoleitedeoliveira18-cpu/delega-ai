@@ -58,3 +58,10 @@ export function prazoRelativo(prazo: string, hoje: string) {
   if (d === -1) return { texto: "atrasada há 1 dia", tom: "perigo" as const };
   return { texto: `atrasada há ${-d} dias`, tom: "perigo" as const };
 }
+
+/** "março de 2022" a partir de "2022-03". */
+export function formatarDesde(aaaamm: string) {
+  const [a, m] = aaaamm.split("-");
+  const mes = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" }).format(new Date(`${a}-${m}-15T12:00:00Z`));
+  return `${mes} de ${a}`;
+}
