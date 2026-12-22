@@ -4,11 +4,12 @@ import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CheckCheck, ImagePlus, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { useApp } from "@/lib/store";
+import { buscarFuncionario } from "@/lib/equipe";
 import { IMAGEM_EXEMPLO, reduzirImagem } from "@/lib/imagem";
 import { formatarDataHora } from "@/lib/datas";
 import type { Tarefa } from "@/lib/tipos";
 import { Button } from "@/components/ui/button";
-import { Label, Textarea } from "@/components/ui/form";
+import { Input, Label, Textarea } from "@/components/ui/form";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const DESCRICAO_MIN = 10;
@@ -31,6 +32,8 @@ export function DialogoConcluir({ tarefa, aoFechar }: { tarefa: Tarefa | null; a
 function Formulario({ tarefa, aoFechar }: { tarefa: Tarefa; aoFechar: () => void }) {
   const id = useId();
   const perfil = useApp((s) => s.perfil);
+  const comoAdmin = useApp((s) => s.comoAdmin);
+  const colaborador = buscarFuncionario(perfil);
   const atualizarTarefa = useApp((s) => s.atualizarTarefa);
   const registrarEvento = useApp((s) => s.registrarEvento);
   const [descricao, setDescricao] = useState("");
@@ -66,7 +69,7 @@ function Formulario({ tarefa, aoFechar }: { tarefa: Tarefa; aoFechar: () => void
     const texto = descricao.trim();
     atualizarTarefa(tarefa.id, {
       status: "concluida",
-      conclusao: { descricao: texto, imagem: imagem.src, imagemNome: imagem.nome, porId: perfil, em: new Date().toISOString() },
+      conclusao: { descricao: texto, imagem: imagem.src, imagemNome: imagem.nome, porId: perfil, comoAdmin: comoAdmin || undefined, em: new Date().toISOString() },
     });
     registrarEvento(tarefa.id, "conclusao", texto);
     const atual = useApp.getState().tarefas.find((t) => t.id === tarefa.id);
@@ -93,6 +96,21 @@ function Formulario({ tarefa, aoFechar }: { tarefa: Tarefa; aoFechar: () => void
       </p>
 
       <form noValidate onSubmit={concluir} className="flex flex-col gap-4">
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${id}-colaborador`}>Colaborador</Label>
+          <Input
+            id={`${id}-colaborador`}
+            value={colaborador ? `${colaborador.nome} — ${colaborador.funcao}` : ""}
+            readOnly
+            aria-describedby={`${id}-colaborador-info`}
+            className="bg-muted/60 font-medium"
+          />
+          <p id={`${id}-colaborador-info`} className="text-xs text-muted-foreground">
+            Preenchido automaticamente com quem está logado.
+            {comoAdmin && " Você é o admin usando “Entrar como”: a conclusão fica registrada como “Admin (como este colaborador)”."}
+          </p>
+        </div>
+
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-desc`}>
             Descrição do que foi feito <span className="text-destructive">*</span>

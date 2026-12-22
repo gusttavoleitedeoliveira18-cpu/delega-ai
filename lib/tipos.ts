@@ -84,7 +84,10 @@ export interface Conclusao {
   /** Imagem de comprovação: data URL (foto enviada, já reduzida) ou o caminho da imagem de exemplo. */
   imagem: string;
   imagemNome: string;
+  /** Colaborador que preencheu o formulário. */
   porId: string;
+  /** true quando o admin preencheu usando "Entrar como" esse colaborador. */
+  comoAdmin?: boolean;
   em: string;
 }
 

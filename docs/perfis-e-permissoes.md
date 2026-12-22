@@ -83,6 +83,7 @@ Ao clicar em **Concluir**, abre o formulário. A tarefa só é concluída quando
 
 | Campo | Regra |
 |---|---|
+| **Colaborador** | Preenchido automaticamente com o nome e a função de quem está logado; não pode ser alterado |
 | **Descrição do que foi feito** | Obrigatória, de 10 a 600 caracteres |
 | **Imagem de comprovação** | Obrigatória. **Enviar foto** (JPG, PNG ou WEBP, até 10 MB; o sistema reduz para no máximo 800 px) ou **Usar imagem de exemplo** (para a demonstração) |
 
@@ -91,6 +92,7 @@ Ao concluir, ficam registradas e visíveis no cartão e no painel da tarefa:
 - **Pegou a tarefa**: data e hora em que o colaborador clicou em Iniciar (a primeira vez);
 - **Concluiu**: data e hora do envio do formulário;
 - **Tempo de execução**: a diferença entre as duas;
+- **quem preencheu o formulário** (nome do colaborador, ou "Admin (como Nome)" se foi o admin usando "Entrar como"), também no cartão como "Concluída por";
 - a descrição e a imagem enviadas.
 
 Se o gestor mover a tarefa para Concluída pelo Quadro, as datas também ficam registradas, mas sem formulário (o painel mostra "Concluída pelo gestor no Quadro, sem formulário de conclusão"). Se a tarefa for reatribuída para outra pessoa, as datas recomeçam para ela.

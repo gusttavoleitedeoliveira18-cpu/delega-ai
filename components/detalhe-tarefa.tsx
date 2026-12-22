@@ -168,7 +168,12 @@ function SecaoConclusao({ tarefa }: { tarefa: Tarefa }) {
       {c ? (
         <div className="space-y-2">
           <div>
-            <p className="text-xs text-muted-foreground">O que foi feito ({nomeDe(c.porId)})</p>
+            <p className="text-xs text-muted-foreground">
+              Formulário preenchido por{" "}
+              <strong className="text-foreground">{c.comoAdmin ? `Admin (como ${nomeDe(c.porId)})` : nomeDe(c.porId)}</strong> em{" "}
+              {formatarDataHora(c.em)}
+            </p>
+            <p className="text-xs text-muted-foreground">O que foi feito</p>
             <p className="text-sm whitespace-pre-wrap">{c.descricao}</p>
           </div>
           <figure className="overflow-hidden rounded-lg border bg-card">

@@ -115,6 +115,12 @@ export function CartaoTarefa({
               <dd className="font-medium text-foreground tabular-nums">{formatarDataHora(tarefa.iniciadaEm)}</dd>
             </div>
           )}
+          {tarefa.conclusao && (
+            <div className="flex gap-1">
+              <dt>Concluída por:</dt>
+              <dd className="font-medium text-foreground">{buscarFuncionario(tarefa.conclusao.porId)?.nome ?? "—"}</dd>
+            </div>
+          )}
           {tarefa.concluidaEm && (
             <div className="flex gap-1">
               <dt>Concluiu:</dt>
