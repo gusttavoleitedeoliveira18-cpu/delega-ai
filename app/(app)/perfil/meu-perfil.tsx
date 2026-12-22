@@ -30,7 +30,7 @@ export function MeuPerfil() {
 
 function Conteudo() {
   const id = useApp((s) => s.perfil);
-  const comoGestor = useApp((s) => s.comoGestor);
+  const comoAdmin = useApp((s) => s.comoAdmin);
   const f = buscarFuncionario(id)!;
   const perfil = usePerfilColaborador(id);
   const atualizar = useApp((s) => s.atualizarPerfilColaborador);
@@ -99,13 +99,13 @@ function Conteudo() {
 
         <div className="space-y-5">
           <Habilidades id={id} />
-          {comoGestor ? (
+          {comoAdmin ? (
             <Card className="space-y-2 p-5 text-sm">
               <h2 className="flex items-center gap-2 font-semibold">
                 <KeyRound className="size-4" aria-hidden="true" /> Senha
               </h2>
               <p className="text-muted-foreground">
-                Como gestor, você não troca a senha do colaborador por aqui. Use “Redefinir senha” em Acessos e logins.
+                Como admin, você não troca a senha do colaborador por aqui. Use “Redefinir senha” em Acessos e logins.
               </p>
             </Card>
           ) : (

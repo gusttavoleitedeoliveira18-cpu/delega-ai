@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520" role="img" aria-label="Imagem de exemplo: comprovante de tarefa concluída">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef2ff"/>
+      <stop offset="1" stop-color="#ede9fe"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#fundo)"/>
+  <g transform="translate(250 50) rotate(-3 150 210)">
+    <rect x="0" y="0" width="300" height="420" rx="14" fill="#ffffff" stroke="#c7d2fe" stroke-width="2"/>
+    <rect x="0" y="0" width="300" height="70" rx="14" fill="#4f46e5"/>
+    <rect x="0" y="50" width="300" height="20" fill="#4f46e5"/>
+    <text x="150" y="44" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffff">COMPROVANTE</text>
+    <text x="24" y="110" font-family="Inter, Arial, sans-serif" font-size="15" fill="#64748b">Vértice Comercial Ltda.</text>
+    <text x="24" y="134" font-family="Inter, Arial, sans-serif" font-size="13" fill="#94a3b8">Documento fictício · exemplo</text>
+    <g font-family="Inter, Arial, sans-serif" font-size="14" fill="#334155">
+      <rect x="24" y="160" width="252" height="1" fill="#e2e8f0"/>
+      <text x="24" y="190">Item 1</text><rect x="180" y="180" width="96" height="10" rx="5" fill="#e2e8f0"/>
+      <text x="24" y="222">Item 2</text><rect x="196" y="212" width="80" height="10" rx="5" fill="#e2e8f0"/>
+      <text x="24" y="254">Item 3</text><rect x="166" y="244" width="110" height="10" rx="5" fill="#e2e8f0"/>
+      <rect x="24" y="276" width="252" height="1" fill="#e2e8f0"/>
+      <text x="24" y="306" font-weight="700">Total</text><rect x="160" y="295" width="116" height="14" rx="7" fill="#c7d2fe"/>
+    </g>
+    <circle cx="150" cy="364" r="30" fill="#dcfce7"/>
+    <path d="M136 364 l10 10 l20 -22" fill="none" stroke="#16a34a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="400" y="500" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" fill="#6366f1">Imagem de exemplo · demonstração</text>
+</svg>

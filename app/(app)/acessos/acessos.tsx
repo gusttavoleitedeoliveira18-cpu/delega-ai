@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Copy, Eye, KeyRound, ShieldCheck } from "lucide-react";
-import { useApp } from "@/lib/store";
+import { abrirEntrarComoEmNovaAba, useApp } from "@/lib/store";
 import { EQUIPE, buscarFuncionario } from "@/lib/equipe";
 import { gerarSenhaTemporaria, hashSenha } from "@/lib/senha";
 import { SITUACAO_SENHA_ROTULO, TIPO_ACESSO_ROTULO, type Funcionario, type Perfil } from "@/lib/tipos";
@@ -28,21 +27,27 @@ import { Avatar } from "@/components/indicadores";
 
 export function Acessos() {
   return (
-    <GuardaPerfil perfil="gestor">
+    <GuardaPerfil perfil="admin">
       <Conteudo />
     </GuardaPerfil>
   );
 }
 
 function nomeDe(p: Perfil) {
+  if (p === "admin") return "Admin";
   return p === "gestor" ? "Gestor" : (buscarFuncionario(p)?.nome ?? p);
 }
 
 function Conteudo() {
-  const router = useRouter();
   const acessos = useApp((s) => s.acessos);
   const credenciais = useApp((s) => s.credenciais);
-  const entrar = useApp((s) => s.entrar);
+  function abrirNovaAba(perfil: Perfil, nome: string) {
+    if (abrirEntrarComoEmNovaAba(perfil)) {
+      toast.success(`Conta de ${nome} aberta numa nova aba.`, { description: "Esta aba continua na conta admin." });
+    } else {
+      toast.error("O navegador bloqueou a nova aba.", { description: "Permita pop-ups para este site e tente de novo." });
+    }
+  }
   const [redefinindo, setRedefinindo] = useState<Funcionario | null>(null);
   const [filtro, setFiltro] = useState<string>("todos");
 
@@ -57,7 +62,7 @@ function Conteudo() {
     <>
       <CabecalhoPagina
         titulo="Acessos e logins"
-        descricao="Todos os logins do sistema num lugar só. Você vê cada conta e pode entrar como qualquer colaborador, mas nunca vê senhas."
+        descricao="Todos os logins do sistema num lugar só. Como admin, você vê cada conta e pode entrar como o gestor ou qualquer colaborador, mas nunca vê senhas."
       />
 
       <Card className="overflow-hidden p-0">
@@ -74,16 +79,35 @@ function Conteudo() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              <tr>
-                <td className="px-4 py-3">
-                  <span className="block font-medium">Gestor</span>
-                  <span className="block text-xs text-muted-foreground">Login definido no servidor</span>
-                </td>
-                <td className="px-4 py-3"><Badge>Gestor</Badge></td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">Conferida no servidor</td>
-                <td className="px-4 py-3 text-xs whitespace-nowrap">{ultimoLogin.gestor ? formatarDataHora(ultimoLogin.gestor) : "—"}</td>
-                <td className="px-4 py-3" />
-              </tr>
+              {(["admin", "gestor"] as const).map((conta) => (
+                <tr key={conta}>
+                  <td className="px-4 py-3">
+                    <span className="block font-medium">{conta === "admin" ? "Admin" : "Gestor"}</span>
+                    <span className="block font-mono text-xs">{conta === "admin" ? "admin" : "Gestor123"} (padrão)</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {conta === "admin" ? "Administra os acessos" : "Distribui as tarefas"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3"><Badge>{conta === "admin" ? "Admin" : "Gestor"}</Badge></td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">Conferida no servidor</td>
+                  <td className="px-4 py-3 text-xs whitespace-nowrap">{ultimoLogin[conta] ? formatarDataHora(ultimoLogin[conta]) : "—"}</td>
+                  <td className="px-4 py-3">
+                    {conta === "gestor" && (
+                      <span className="flex flex-col items-stretch gap-1.5 xl:flex-row xl:justify-end">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            abrirNovaAba("gestor", "Gestor");
+                          }}
+                        >
+                          <Eye aria-hidden="true" /> Entrar como<span className="sr-only"> (abre nova aba)</span><span className="sr-only"> Gestor</span>
+                        </Button>
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
               {EQUIPE.map((f) => {
                 const cred = credenciais[f.id];
                 return (
@@ -111,11 +135,10 @@ function Conteudo() {
                           size="sm"
                           variant="outline"
                           onClick={() => {
-                            entrar(f.id, { comoGestor: true });
-                            router.push("/minhas-tarefas");
+                            abrirNovaAba(f.id, f.nome);
                           }}
                         >
-                          <Eye aria-hidden="true" /> Entrar como<span className="sr-only"> {f.nome}</span>
+                          <Eye aria-hidden="true" /> Entrar como<span className="sr-only"> (abre nova aba)</span><span className="sr-only"> {f.nome}</span>
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setRedefinindo(f)}>
                           <KeyRound aria-hidden="true" /> Redefinir senha<span className="sr-only"> de {f.nome}</span>
@@ -133,7 +156,8 @@ function Conteudo() {
       <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="mt-px size-4 shrink-0" aria-hidden="true" />
         As senhas são guardadas só como código embaralhado (hash), por isso ninguém consegue vê-las. “Entrar como” abre o sistema
-        exatamente como o colaborador vê, e tudo o que for feito fica registrado como “Gestor (como …)”.
+        exatamente como a pessoa vê, e tudo o que for feito fica registrado como “Admin (como …)”. As senhas do admin e do
+        gestor ficam no servidor e não podem ser redefinidas por aqui.
       </p>
 
       <section className="mt-8">
@@ -143,6 +167,7 @@ function Conteudo() {
             <Label htmlFor="filtro-acessos" className="text-xs text-muted-foreground">Pessoa</Label>
             <NativeSelect id="filtro-acessos" value={filtro} onChange={(e) => setFiltro(e.target.value)} className="h-9 w-56">
               <option value="todos">Todas</option>
+              <option value="admin">Admin</option>
               <option value="gestor">Gestor</option>
               {EQUIPE.map((f) => (
                 <option key={f.id} value={f.id}>{f.nome}</option>

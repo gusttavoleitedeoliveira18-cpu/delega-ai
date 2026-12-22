@@ -3,12 +3,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 /*
- * Login do gestor (demonstração, sem banco de dados). A senha é conferida aqui no
- * servidor, para não ir no código que o navegador baixa. Login e senha podem ser
- * trocados pelas variáveis GESTOR_LOGIN e GESTOR_SENHA (ex.: na Vercel).
+ * Login do gestor e do admin (demonstração, sem banco de dados). As senhas são conferidas
+ * aqui no servidor, para não irem no código que o navegador baixa. Podem ser trocadas pelas
+ * variáveis GESTOR_LOGIN / GESTOR_SENHA e ADMIN_LOGIN / ADMIN_SENHA (ex.: na Vercel).
+ * - gestor: distribui as tarefas.
+ * - admin: administra os acessos (vê todas as contas, entra como qualquer uma, redefine senhas).
  */
-const LOGIN_PADRAO = "Gestor123";
-const SENHA_PADRAO = "1234";
+const CONTAS = [
+  { perfil: "gestor" as const, login: () => process.env.GESTOR_LOGIN?.trim() || "Gestor123", senha: () => process.env.GESTOR_SENHA || "1234" },
+  { perfil: "admin" as const, login: () => process.env.ADMIN_LOGIN?.trim() || "admin", senha: () => process.env.ADMIN_SENHA || "1234" },
+];
 
 /* Limite de tentativas por IP (memória da instância; best effort em ambiente serverless). */
 const JANELA_MS = 60_000;
@@ -34,7 +38,7 @@ function iguais(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-function responder(corpo: { ok: boolean; mensagem?: string }, status = 200) {
+function responder(corpo: { ok: boolean; perfil?: "gestor" | "admin"; mensagem?: string }, status = 200) {
   return NextResponse.json(corpo, { status, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -55,13 +59,15 @@ export async function POST(request: Request) {
     return responder({ ok: false, mensagem: "Preencha o login e a senha." }, 400);
   }
 
-  const login = (process.env.GESTOR_LOGIN?.trim() || LOGIN_PADRAO).toLowerCase();
-  const senha = process.env.GESTOR_SENHA || SENHA_PADRAO;
-  // Compara os dois campos sempre, para o tempo de resposta não revelar qual errou.
-  const loginOk = iguais(dados.data.login.toLowerCase(), login);
-  const senhaOk = iguais(dados.data.senha, senha);
-  if (!(loginOk && senhaOk)) {
+  // Compara login e senha de todas as contas, sempre, para o tempo de resposta não revelar o que errou.
+  let encontrada: (typeof CONTAS)[number]["perfil"] | null = null;
+  for (const conta of CONTAS) {
+    const loginOk = iguais(dados.data.login.toLowerCase(), conta.login().toLowerCase());
+    const senhaOk = iguais(dados.data.senha, conta.senha());
+    if (loginOk && senhaOk && !encontrada) encontrada = conta.perfil;
+  }
+  if (!encontrada) {
     return responder({ ok: false, mensagem: "Login ou senha incorretos." }, 401);
   }
-  return responder({ ok: true });
+  return responder({ ok: true, perfil: encontrada });
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type {
   Credencial,
   Funcionario,
@@ -31,8 +31,8 @@ interface EstadoApp {
    * ao abrir o app de novo, a tela Entrar aparece.
    */
   sessao: boolean;
-  /** true quando o gestor está usando "Entrar como" um colaborador (só nesta aba). */
-  comoGestor: boolean;
+  /** true quando o admin está usando "Entrar como" outra conta (só nesta aba). */
+  comoAdmin: boolean;
   tarefas: Tarefa[];
   historico: RegistroIA[];
   /** Dados de perfil mantidos pelo colaborador, por id do funcionário. */
@@ -44,9 +44,9 @@ interface EstadoApp {
   notificacoes: Notificacao[];
 
   setPerfil: (p: Perfil) => void;
-  entrar: (p: Perfil, opcoes?: { comoGestor?: boolean }) => void;
-  /** Sai do "Entrar como" e volta para a conta do gestor. */
-  voltarParaGestor: () => void;
+  entrar: (p: Perfil, opcoes?: { comoAdmin?: boolean }) => void;
+  /** Sai do "Entrar como" e volta para a conta do admin. */
+  voltarParaAdmin: () => void;
   sair: () => void;
   inicializar: () => void;
 
@@ -74,7 +74,15 @@ interface EstadoApp {
 }
 
 const CHAVE_SESSAO = "delega-ai:sessao";
-const CHAVE_COMO_GESTOR = "delega-ai:como-gestor";
+/** Perfil logado NESTA aba (cada aba do navegador pode estar numa conta diferente). */
+const CHAVE_PERFIL = "delega-ai:perfil";
+/** Pedido de "Entrar como" para a nova aba: { perfil, token, expira }. */
+const CHAVE_ENTRAR_COMO = "delega-ai:entrar-como";
+/** Nome do item do localStorage com os dados do app (usado para sincronizar as abas). */
+export const CHAVE_DADOS = "delega-ai:v1";
+/** Disparado quando o localStorage não tem mais espaço para salvar. */
+export const EVENTO_SEM_ESPACO = "delega-ai:sem-espaco";
+const CHAVE_COMO_ADMIN = "delega-ai:como-admin";
 const LIMITE_ACESSOS = 300;
 const LIMITE_NOTIFICACOES = 200;
 
@@ -86,20 +94,24 @@ export function novoId(prefixo: string) {
 }
 
 function nomeCurto(p: Perfil) {
+  if (p === "admin") return "Admin";
   return p === "gestor" ? "Gestor" : (buscarFuncionario(p)?.nome ?? "Colaborador");
 }
 
 /** Lê a sessão desta aba (chamado depois de carregar o estado salvo). */
 export function restaurarSessao() {
+  const perfil = sessionStorage.getItem(CHAVE_PERFIL);
   useApp.setState({
-    sessao: sessionStorage.getItem(CHAVE_SESSAO) === "1",
-    comoGestor: sessionStorage.getItem(CHAVE_COMO_GESTOR) === "1",
+    ...(perfil ? { perfil } : {}),
+    // Sessões de versões antigas (sem perfil salvo na aba) pedem login de novo.
+    sessao: !!perfil && sessionStorage.getItem(CHAVE_SESSAO) === "1",
+    comoAdmin: sessionStorage.getItem(CHAVE_COMO_ADMIN) === "1",
   });
 }
 
+// Redefinir não muda quem está logado nesta aba.
 const estadoInicialDados = () => ({
   inicializado: true,
-  perfil: "gestor" as Perfil,
   tarefas: tarefasDeExemplo(),
   historico: [] as RegistroIA[],
   perfis: {} as Record<string, PerfilColaborador>,
@@ -121,15 +133,15 @@ export const useApp = create<EstadoApp>()(
         lida: false,
       });
       const evento = (tipo: TipoEvento, texto: string): EventoTarefa => {
-        const { perfil, comoGestor } = get();
-        return { id: novoId("e"), em: new Date().toISOString(), tipo, autor: perfil, comoGestor: comoGestor || undefined, texto };
+        const { perfil, comoAdmin } = get();
+        return { id: novoId("e"), em: new Date().toISOString(), tipo, autor: perfil, comoAdmin: comoAdmin || undefined, texto };
       };
 
       return {
         inicializado: false,
         perfil: "gestor",
         sessao: false,
-        comoGestor: false,
+        comoAdmin: false,
         tarefas: [],
         historico: [],
         perfis: {},
@@ -140,21 +152,24 @@ export const useApp = create<EstadoApp>()(
 
         setPerfil: (perfil) => set({ perfil }),
         entrar: (perfil, opcoes) => {
-          const comoGestor = !!opcoes?.comoGestor;
+          const comoAdmin = !!opcoes?.comoAdmin;
           sessionStorage.setItem(CHAVE_SESSAO, "1");
-          if (comoGestor) sessionStorage.setItem(CHAVE_COMO_GESTOR, "1");
-          else sessionStorage.removeItem(CHAVE_COMO_GESTOR);
-          set({ perfil, sessao: true, comoGestor });
-          get().registrarAcesso(perfil, comoGestor ? "entrar_como" : "login");
+          sessionStorage.setItem(CHAVE_PERFIL, perfil);
+          if (comoAdmin) sessionStorage.setItem(CHAVE_COMO_ADMIN, "1");
+          else sessionStorage.removeItem(CHAVE_COMO_ADMIN);
+          set({ perfil, sessao: true, comoAdmin });
+          get().registrarAcesso(perfil, comoAdmin ? "entrar_como" : "login");
         },
-        voltarParaGestor: () => {
-          sessionStorage.removeItem(CHAVE_COMO_GESTOR);
-          set({ perfil: "gestor", comoGestor: false });
+        voltarParaAdmin: () => {
+          sessionStorage.removeItem(CHAVE_COMO_ADMIN);
+          sessionStorage.setItem(CHAVE_PERFIL, "admin");
+          set({ perfil: "admin", comoAdmin: false });
         },
         sair: () => {
           sessionStorage.removeItem(CHAVE_SESSAO);
-          sessionStorage.removeItem(CHAVE_COMO_GESTOR);
-          set({ sessao: false, comoGestor: false });
+          sessionStorage.removeItem(CHAVE_PERFIL);
+          sessionStorage.removeItem(CHAVE_COMO_ADMIN);
+          set({ sessao: false, comoAdmin: false });
         },
         inicializar: () => set((s) => (s.inicializado ? s : { inicializado: true, tarefas: tarefasDeExemplo() })),
 
@@ -173,11 +188,22 @@ export const useApp = create<EstadoApp>()(
             const extra: Partial<Tarefa> = {};
 
             if (dados.status && dados.status !== antes.status) {
+              const agora = new Date().toISOString();
               novosEventos.push(evento("status", `Status: ${STATUS_ROTULO[antes.status]} → ${STATUS_ROTULO[dados.status]}.`));
               if (s.perfil !== "gestor" && dados.status === "concluida") {
                 novasNotificacoes.push(notificacao("gestor", `${nomeCurto(s.perfil)} concluiu “${antes.titulo}”.`, id));
               }
-              if (dados.status === "concluida") extra.bloqueio = undefined;
+              // "Pegou a tarefa": a primeira vez que ela vai para Em andamento (ou direto para Concluída).
+              if (!antes.iniciadaEm && dados.status !== "a_fazer") extra.iniciadaEm = agora;
+              if (dados.status === "concluida") {
+                extra.bloqueio = undefined;
+                extra.concluidaEm = agora;
+              }
+              // Reabrir apaga a conclusão anterior: ao concluir de novo, o formulário é preenchido outra vez.
+              if (antes.status === "concluida") {
+                extra.concluidaEm = undefined;
+                extra.conclusao = undefined;
+              }
             }
             if (dados.responsavelId && dados.responsavelId !== antes.responsavelId) {
               novosEventos.push(
@@ -188,6 +214,10 @@ export const useApp = create<EstadoApp>()(
               extra.devolucao = undefined;
               extra.bloqueio = undefined;
               extra.pedidoPrazo = undefined;
+              // A nova pessoa começa do zero: datas e conclusão da anterior ficam só no histórico.
+              extra.iniciadaEm = undefined;
+              extra.concluidaEm = undefined;
+              extra.conclusao = undefined;
             } else if (
               !opcoes?.silencioso &&
               s.perfil === "gestor" &&
@@ -301,14 +331,31 @@ export const useApp = create<EstadoApp>()(
       };
     },
     {
-      name: "delega-ai:v1",
+      name: CHAVE_DADOS,
       version: 2,
+      // Se o espaço do navegador acabar (imagens), avisa em vez de quebrar a tela.
+      storage: createJSONStorage(() => ({
+        getItem: (k) => localStorage.getItem(k),
+        removeItem: (k) => localStorage.removeItem(k),
+        setItem: (k, v) => {
+          try {
+            localStorage.setItem(k, v);
+          } catch {
+            window.dispatchEvent(new Event(EVENTO_SEM_ESPACO));
+          }
+        },
+      })),
       skipHydration: true,
       // v1 -> v2: os campos novos começam vazios (o merge com o estado inicial cuida disso).
       migrate: (salvo) => salvo as EstadoApp,
+      // O perfil logado é de cada aba: ignora o "perfil" que versões antigas salvavam no localStorage.
+      merge: (salvo, atual) => {
+        const { perfil: _ignorado, ...dados } = (salvo ?? {}) as Partial<EstadoApp>;
+        void _ignorado;
+        return { ...atual, ...dados };
+      },
       partialize: (s) => ({
         inicializado: s.inicializado,
-        perfil: s.perfil,
         tarefas: s.tarefas,
         historico: s.historico,
         perfis: s.perfis,
@@ -334,6 +381,7 @@ export function moverTarefa(id: string, status: Status) {
 
 /** Tela inicial de cada perfil. */
 export function inicioDoPerfil(perfil: Perfil) {
+  if (perfil === "admin") return "/acessos";
   return perfil === "gestor" ? "/nova-demanda" : "/minhas-tarefas";
 }
 
@@ -347,4 +395,56 @@ export function usePerfilColaborador(id: string) {
 export function useHabilidadesDe() {
   const perfis = useApp((s) => s.perfis);
   return (f: Funcionario) => habilidadesDe(f, perfis[f.id]?.habilidadesAprovadas);
+}
+
+/* ---------------- "Entrar como" numa nova aba ---------------- */
+
+const VALIDADE_ENTRAR_COMO_MS = 60_000;
+
+/**
+ * O admin abre a conta de outra pessoa numa NOVA aba do navegador; a aba do admin continua aberta.
+ * A aba nova recebe um código de uso único (válido por 1 minuto) e entra na conta pedida.
+ */
+export function abrirEntrarComoEmNovaAba(perfil: Perfil) {
+  const token = crypto.randomUUID();
+  localStorage.setItem(CHAVE_ENTRAR_COMO, JSON.stringify({ perfil, token, expira: Date.now() + VALIDADE_ENTRAR_COMO_MS }));
+  const aba = window.open(`/entrar-como?t=${encodeURIComponent(token)}`, "_blank");
+  if (aba) aba.opener = null;
+  return !!aba;
+}
+
+/** Usado pela aba nova: confere o código, apaga o pedido e devolve o perfil (ou null). */
+export function consumirEntrarComo(token: string): Perfil | null {
+  const bruto = localStorage.getItem(CHAVE_ENTRAR_COMO);
+  if (!bruto) return null;
+  try {
+    const pedido = JSON.parse(bruto) as { perfil: Perfil; token: string; expira: number };
+    if (pedido.token !== token || Date.now() > pedido.expira) return null;
+    localStorage.removeItem(CHAVE_ENTRAR_COMO);
+    return pedido.perfil;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------------- Datas de tarefas antigas ---------------- */
+
+/**
+ * Tarefas concluídas antes da versão com datas não têm "pegou" e "concluiu".
+ * Recupera as datas do histórico da tarefa (eventos de status), quando ele existe.
+ */
+export function completarDatasDasTarefas() {
+  const { tarefas } = useApp.getState();
+  let mudou = false;
+  const novas = tarefas.map((t) => {
+    if (t.status === "a_fazer" || (t.iniciadaEm && (t.status !== "concluida" || t.concluidaEm))) return t;
+    const status = (t.eventos ?? []).filter((e) => e.tipo === "status");
+    const iniciadaEm = t.iniciadaEm ?? status.find((e) => /→ (Em andamento|Concluída)/.test(e.texto))?.em;
+    const concluidaEm =
+      t.status === "concluida" ? (t.concluidaEm ?? [...status].reverse().find((e) => /→ Concluída/.test(e.texto))?.em) : t.concluidaEm;
+    if (iniciadaEm === t.iniciadaEm && concluidaEm === t.concluidaEm) return t;
+    mudou = true;
+    return { ...t, iniciadaEm, concluidaEm };
+  });
+  if (mudou) useApp.setState({ tarefas: novas });
 }

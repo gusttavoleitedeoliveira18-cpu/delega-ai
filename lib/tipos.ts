@@ -70,6 +70,25 @@ export interface Tarefa {
   pedidoPrazo?: PedidoPrazo;
   /** Preenchido quando o colaborador devolve a tarefa; some quando o gestor reatribui. */
   devolucao?: { motivo: string; em: string; porId: string };
+  /** Quando o responsável pegou a tarefa (primeira vez que foi para "Em andamento"). */
+  iniciadaEm?: string;
+  /** Quando a tarefa foi concluída. */
+  concluidaEm?: string;
+  /** Formulário de conclusão preenchido pelo colaborador (obrigatório para ele concluir). */
+  conclusao?: Conclusao;
+}
+
+export interface Conclusao {
+  /** O que foi feito (10 a 600 caracteres). */
+  descricao: string;
+  /** Imagem da conclusão: o caminho da imagem de exemplo. */
+  imagem: string;
+  imagemNome: string;
+  /** Colaborador que preencheu o formulário. */
+  porId: string;
+  /** true quando o admin preencheu usando "Entrar como" esse colaborador. */
+  comoAdmin?: boolean;
+  em: string;
 }
 
 export type DecisaoGestor = "pendente" | "aceitou" | "trocou" | "descartou";
@@ -95,7 +114,8 @@ export interface RegistroIA {
   tarefaId?: string;
 }
 
-export type Perfil = "gestor" | string;
+/** "admin", "gestor" ou o id de um funcionário (ex.: "f1"). */
+export type Perfil = "admin" | "gestor" | string;
 
 /* ---------------- Perfis, acessos e colaboração ---------------- */
 
@@ -128,8 +148,8 @@ export type TipoAcesso = "login" | "entrar_como" | "senha_redefinida" | "senha_a
 
 export const TIPO_ACESSO_ROTULO: Record<TipoAcesso, string> = {
   login: "Entrou",
-  entrar_como: "Gestor entrou como",
-  senha_redefinida: "Gestor redefiniu a senha",
+  entrar_como: "Admin entrou como",
+  senha_redefinida: "Admin redefiniu a senha",
   senha_alterada: "Colaborador alterou a senha",
   falha_login: "Tentativa com senha errada",
 };
@@ -137,7 +157,7 @@ export const TIPO_ACESSO_ROTULO: Record<TipoAcesso, string> = {
 export interface RegistroAcesso {
   id: string;
   em: string;
-  /** "gestor" ou id do funcionário a que o registro se refere */
+  /** "admin", "gestor" ou id do funcionário a que o registro se refere */
   perfil: Perfil;
   tipo: TipoAcesso;
 }
@@ -164,7 +184,8 @@ export type TipoEvento =
   | "prazo_aprovado"
   | "prazo_recusado"
   | "devolucao"
-  | "reatribuicao";
+  | "reatribuicao"
+  | "conclusao";
 
 export interface EventoTarefa {
   id: string;
@@ -172,8 +193,8 @@ export interface EventoTarefa {
   tipo: TipoEvento;
   /** quem fez: "gestor" ou id do funcionário */
   autor: Perfil;
-  /** true quando o gestor fez a ação usando "Entrar como" */
-  comoGestor?: boolean;
+  /** true quando o admin fez a ação usando "Entrar como" */
+  comoAdmin?: boolean;
   texto: string;
 }
 

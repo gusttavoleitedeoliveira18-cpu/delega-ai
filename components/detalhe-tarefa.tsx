@@ -35,11 +35,12 @@ const LIMITE_TEXTO = 600;
 const LIMITE_ITENS = 30;
 
 function nomeDe(p: Perfil) {
+  if (p === "admin") return "Admin";
   return p === "gestor" ? "Gestor" : (buscarFuncionario(p)?.nome ?? "Colaborador");
 }
 
 function autoria(e: EventoTarefa) {
-  return e.comoGestor ? `Gestor (como ${nomeDe(e.autor)})` : nomeDe(e.autor);
+  return e.comoAdmin ? `Admin (como ${nomeDe(e.autor)})` : nomeDe(e.autor);
 }
 
 /** Painel completo da tarefa: o que o gestor pediu, o que o colaborador detalhou e tudo o que aconteceu. */
@@ -80,6 +81,13 @@ function Conteudo({ tarefa }: { tarefa: Tarefa }) {
       </DialogHeader>
 
       <Alertas tarefa={tarefa} />
+
+      {tarefa.status === "concluida" && <SecaoConclusao tarefa={tarefa} />}
+      {tarefa.status === "em_andamento" && tarefa.iniciadaEm && (
+        <p className="text-xs text-muted-foreground">
+          Pegou a tarefa em <strong className="text-foreground">{formatarDataHora(tarefa.iniciadaEm)}</strong>.
+        </p>
+      )}
 
       <Secao icone={NotebookPen} titulo="Descrição do gestor">
         <p className="text-sm whitespace-pre-wrap">{tarefa.descricao || <span className="text-muted-foreground">Sem descrição.</span>}</p>
@@ -125,6 +133,66 @@ function Conteudo({ tarefa }: { tarefa: Tarefa }) {
 
 /* ---------------- Peças ---------------- */
 
+/** Duração entre pegar e concluir, em texto curto ("2 dias e 3 h", "45 min"). */
+function duracao(inicio: string, fim: string) {
+  const min = Math.max(0, Math.round((Date.parse(fim) - Date.parse(inicio)) / 60_000));
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} h${min % 60 ? ` e ${min % 60} min` : ""}`;
+  const d = Math.floor(h / 24);
+  return `${d} dia${d === 1 ? "" : "s"}${h % 24 ? ` e ${h % 24} h` : ""}`;
+}
+
+/** Datas de quando pegou e concluiu, e o formulário de conclusão preenchido. */
+function SecaoConclusao({ tarefa }: { tarefa: Tarefa }) {
+  const c = tarefa.conclusao;
+  return (
+    <section className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <CheckSquare className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /> Conclusão
+      </h3>
+      <dl className="grid gap-2 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-xs text-muted-foreground">Pegou a tarefa</dt>
+          <dd className="font-medium tabular-nums">{tarefa.iniciadaEm ? formatarDataHora(tarefa.iniciadaEm) : "Não registrado"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Concluiu</dt>
+          <dd className="font-medium tabular-nums">{tarefa.concluidaEm ? formatarDataHora(tarefa.concluidaEm) : "Não registrado"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Tempo de execução</dt>
+          <dd className="font-medium">{tarefa.iniciadaEm && tarefa.concluidaEm ? duracao(tarefa.iniciadaEm, tarefa.concluidaEm) : "—"}</dd>
+        </div>
+      </dl>
+      {c ? (
+        <div className="space-y-2">
+          <div>
+            <p className="text-xs text-muted-foreground">
+              Formulário preenchido por{" "}
+              <strong className="text-foreground">{c.comoAdmin ? `Admin (como ${nomeDe(c.porId)})` : nomeDe(c.porId)}</strong> em{" "}
+              {formatarDataHora(c.em)}
+            </p>
+            <p className="text-xs text-muted-foreground">O que foi feito</p>
+            <p className="text-sm whitespace-pre-wrap">{c.descricao}</p>
+          </div>
+          <figure className="overflow-hidden rounded-lg border bg-card">
+            {/* eslint-disable-next-line @next/next/no-img-element -- imagem salva no navegador (data URL) */}
+            <img src={c.imagem} alt={`Imagem de comprovação: ${c.imagemNome}`} className="max-h-56 w-full object-contain" />
+            <figcaption className="border-t px-2 py-1 text-[11px] text-muted-foreground">{c.imagemNome}</figcaption>
+          </figure>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          {tarefa.concluidaEm
+            ? "Concluída pelo gestor no Quadro, sem formulário de conclusão."
+            : "Concluída antes de o Delega.AI registrar datas e formulário de conclusão (“não registrado”)."}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Secao({ icone: Icone, titulo, children }: { icone: typeof History; titulo: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
@@ -147,6 +215,7 @@ const TIPO_ROTULO: Record<TipoEvento, string> = {
   prazo_recusado: "Prazo recusado",
   devolucao: "Devolução",
   reatribuicao: "Responsável",
+  conclusao: "Conclusão",
 };
 
 function ListaEventos({ eventos, vazio, mostrarTipo = false }: { eventos: EventoTarefa[]; vazio: string; mostrarTipo?: boolean }) {
