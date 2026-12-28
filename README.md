@@ -29,21 +29,34 @@ Pedido vago: a IA lista o que falta e não cria tarefa. Pedido sem prazo: a tare
 ## Arquitetura
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Navegador["Navegador (Next.js / React)"]
-    UI["Telas: Nova demanda, Quadro,<br/>Equipe, Minhas tarefas, Histórico"]
-    Store["Estado (Zustand)<br/>persistido no localStorage"]
-    UI <--> Store
+    direction TB
+    Login["Entrar<br/>(admin, gestor ou colaborador)"]
+    Gestor["Gestor: Nova demanda, Quadro,<br/>Equipe, Pendências, Histórico da IA"]
+    Colab["Colaborador: Minhas tarefas, painel da tarefa,<br/>formulário de conclusão, Meu perfil"]
+    Admin["Admin: Acessos e logins,<br/>Entrar como (nova aba), redefinir senha"]
+    Store["Estado (Zustand) no localStorage:<br/>tarefas, histórico, perfis, senhas (hash),<br/>acessos, notificações"]
+    Sessao["Sessão de cada aba<br/>(sessionStorage)"]
+    Login --> Gestor & Colab & Admin
+    Gestor & Colab & Admin <--> Store
+    Login <--> Sessao
   end
-  subgraph Vercel["Servidor (Vercel Function)"]
+  subgraph Vercel["Servidor (Vercel Functions)"]
+    direction LR
     API["POST /api/analisar<br/>valida entrada (zod) · monta prompt<br/>valida saída (zod) · aplica a regra<br/>'menor carga entre os aptos' · mede tempo"]
+    Entrar["POST /api/entrar<br/>confere login e senha do admin e do gestor<br/>(variáveis de ambiente, limite por IP)"]
   end
   Gemini["Google Gemini API<br/>(saída JSON com schema)"]
-  UI -- "comando + nº de tarefas abertas por pessoa" --> API
+  Gestor -- "comando + nº de tarefas abertas por pessoa<br/>+ habilidades aprovadas" --> API
   API -- "instrução + equipe (id, função, habilidades)" --> Gemini
   Gemini -- "JSON: tarefa, pessoas aptas com motivo, confiança" --> API
-  API -- "tarefa + responsável escolhido + justificativa<br/>(ou erro tratado)" --> UI
+  API -- "tarefa + responsável escolhido + justificativa<br/>(ou erro tratado)" --> Gestor
+  Login -- "login e senha (admin / gestor)" --> Entrar
+  Entrar -- "ok + perfil" --> Login
 ```
+
+**Perfis e dados (sem IA):** as senhas dos colaboradores são conferidas no navegador (hash SHA-256 com sal). Tudo o que o colaborador faz (detalhes, checklist, links, comentários, bloqueio, pedido de prazo, devolução e o formulário de conclusão com as datas) fica no estado local e aparece para o gestor no Quadro e nas Pendências. Detalhes em [`docs/perfis-e-permissoes.md`](docs/perfis-e-permissoes.md).
 
 1. O navegador envia ao servidor o comando e a **contagem de tarefas abertas** de cada pessoa (as tarefas ficam no localStorage).
 2. O servidor valida a entrada, monta o prompt com a equipe (só **id, função e habilidades**, sem nomes) e chama o Gemini pedindo resposta em JSON com schema.
@@ -129,5 +142,6 @@ Passo a passo completo em [`docs/implantacao.md`](docs/implantacao.md).
 - [`docs/planejamento.md`](docs/planejamento.md): Ação 1 (problema, requisitos, proposta e cronograma)
 - [`docs/perfis-e-permissoes.md`](docs/perfis-e-permissoes.md): perfis, acessos, funções do colaborador e quem pode fazer o quê
 - [`docs/implantacao.md`](docs/implantacao.md): Ação 3 (ambiente, publicação e variáveis)
-- [`docs/testes.md`](docs/testes.md): Ação 3 (validação de funcionamento, desempenho e acessibilidade na versão publicada: 15/15 acertos, tempo médio da IA 3,1 s, Lighthouse desktop 100)
+- [`docs/testes.md`](docs/testes.md): Ação 3 (validação de funcionamento, desempenho e acessibilidade: 15/15 acertos, tempo médio da IA 3,1 s, Lighthouse desktop 100, e o roteiro das funções novas RF12 a RF17, todas OK)
+- [`docs/apresentacao.md`](docs/apresentacao.md): Ação 5 (roteiro da apresentação: problema, demonstração, resultados e evolução)
 - [`docs/evidencias/`](docs/evidencias/): prints, CSV do histórico, relatórios do Lighthouse e scripts usados nos testes

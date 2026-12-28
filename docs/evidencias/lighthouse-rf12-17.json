@@ -1,0 +1,79 @@
+{
+  "desktop /acessos": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "url_final": "/acessos",
+    "LCP": "0.3 s",
+    "CLS": "0.006",
+    "falhas": []
+  },
+  "desktop /pendencias": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "url_final": "/pendencias",
+    "LCP": "0.3 s",
+    "CLS": "0.002",
+    "falhas": []
+  },
+  "desktop /minhas-tarefas": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "url_final": "/minhas-tarefas",
+    "LCP": "0.4 s",
+    "CLS": "0.007",
+    "falhas": []
+  },
+  "desktop /perfil": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "url_final": "/perfil",
+    "LCP": "0.3 s",
+    "CLS": "0.007",
+    "falhas": []
+  },
+  "desktop formulário de conclusão (snapshot)": {
+    "accessibility": 100,
+    "best-practices": 100,
+    "falhas": []
+  },
+  "mobile /acessos": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "url_final": "/acessos",
+    "LCP": "0.7 s",
+    "CLS": "0.002",
+    "falhas": []
+  },
+  "mobile /pendencias": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "url_final": "/pendencias",
+    "LCP": "0.7 s",
+    "CLS": "0.002",
+    "falhas": []
+  },
+  "mobile /minhas-tarefas": {
+    "performance": 99,
+    "accessibility": 100,
+    "best-practices": 100,
+    "url_final": "/minhas-tarefas",
+    "LCP": "0.9 s",
+    "CLS": "0.002",
+    "falhas": []
+  },
+  "mobile /perfil": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "url_final": "/perfil",
+    "LCP": "0.7 s",
+    "CLS": "0.002",
+    "falhas": []
+  }
+}

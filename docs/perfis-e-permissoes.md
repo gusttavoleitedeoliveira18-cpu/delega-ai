@@ -153,7 +153,7 @@ O sino no topo mostra as notificações de quem está logado. A bolinha vermelha
 - **Cada aba do navegador tem a própria sessão**: dá para deixar o admin numa aba e o colaborador em outra. As abas do mesmo navegador compartilham os dados e se atualizam quando uma delas salva.
 - **Os dados ficam no navegador** (localStorage), como no resto do protótipo. O que um colaborador faz num computador só aparece para o gestor **no mesmo navegador**. Para uso real, com várias pessoas em computadores diferentes, é preciso um banco de dados no servidor.
 - As senhas dos colaboradores são conferidas **no navegador** (hash SHA-256 com sal). Isso impede que alguém as veja, mas não substitui um servidor de autenticação. As senhas do admin e do gestor continuam conferidas no servidor.
-- As imagens de conclusão ficam no navegador, reduzidas. Se o espaço do navegador acabar, o sistema avisa e a última alteração não é salva.
+- A imagem da conclusão é sempre a imagem de exemplo: não há envio de foto. Se o espaço do navegador acabar, o sistema avisa e a última alteração não é salva.
 - Nome, função, login e e-mail dos colaboradores vêm do cadastro fixo da demonstração; não há tela para cadastrar ou desativar pessoas.
 - Links são só endereços: o arquivo não é enviado ao Delega.AI.
 - "Redefinir demonstração" (gestor ou admin) apaga tarefas, histórico, perfis, senhas, acessos e notificações deste navegador.
