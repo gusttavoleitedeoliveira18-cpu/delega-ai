@@ -155,8 +155,9 @@ function Conteudo() {
 
       <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="mt-px size-4 shrink-0" aria-hidden="true" />
-        As senhas são guardadas só como código embaralhado (hash), por isso ninguém consegue vê-las. “Entrar como” abre o sistema
-        exatamente como a pessoa vê, e tudo o que for feito fica registrado como “Admin (como …)”. As senhas do admin e do
+        As senhas são guardadas só como código embaralhado (hash), por isso ninguém consegue vê-las. “Entrar como” abre a conta numa
+        nova aba do navegador, exatamente como a pessoa vê (esta aba continua no admin), e tudo o que for feito fica registrado
+        como “Admin (como …)”. As senhas do admin e do
         gestor ficam no servidor e não podem ser redefinidas por aqui.
       </p>
 

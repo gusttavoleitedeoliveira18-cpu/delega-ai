@@ -94,6 +94,8 @@ function Conteudo() {
       </div>
 
       <div>
+        {/* Título da lista para leitores de tela (mantém a ordem h1 → h2 → h3 dos cartões). */}
+        <h2 className="sr-only">Tarefas: {FILTROS.find((f) => f.valor === filtro)?.rotulo}</h2>
         {lista.length === 0 ? (
           <EstadoVazio
             icone={PartyPopper}

@@ -1,0 +1,40 @@
+{
+  "base": "http://localhost:3100",
+  "em": "2026-12-28T18:15:12.286Z",
+  "RF12 salvar perfil": "Perfil atualizado.",
+  "RF12 sugestão": "Excel avançado aparece como aguardando o gestor",
+  "RF14 detalhe": "Detalhe adicionado.",
+  "RF14 descrição do gestor intacta": true,
+  "RF15 checklist": "Checklist (1/2)",
+  "RF15 link": "Links e arquivos (1)",
+  "RF15 comentário": "Comentários (1)",
+  "RF15 bloqueio sem motivo": "Explique o motivo (mínimo 5 caracteres).",
+  "RF15 alertas no painel": [
+    "Tarefa bloqueada",
+    "Pedido de novo prazo: qui., 31 de dez."
+  ],
+  "RF15 devolução": "Tarefa devolvida ao gestor.",
+  "notificações do gestor": "Notificações: 6 não lidas",
+  "pendências": "Pedidos de prazo (1) | Tarefas bloqueadas (1) | Tarefas devolvidas (1) | Habilidades sugeridas (1)",
+  "habilidade aprovada": "Habilidade aprovada.",
+  "prazo e bloqueio resolvidos": true,
+  "reatribuição": "Tarefa reatribuída para Kaick Moreira.",
+  "RF12 habilidade aprovada na Equipe": true,
+  "RF13 gestor em /acessos": "Área do admin",
+  "RF16 sem descrição": "Descreva o que foi feito (mínimo 10 caracteres).",
+  "RF16 colaborador no formulário": "Kaick Moreira — Orçamentos",
+  "RF17 aviso": "Tarefa concluída! | Pegou em 27/12/2026, 19:14 · concluiu em 28/12/2026, 15:15",
+  "RF17 cartão": "Pegou a tarefa: 27/12/2026, 19:14 Concluída por: Kaick Moreira Concluiu: 28/12/2026, 15:15",
+  "RF17 painel": "Conclusão | Pegou a tarefa | 27/12/2026, 19:14 | Concluiu | 28/12/2026, 15:15 | Tempo de execução | 20 h | Formulário preenchido por Kaick Moreira em 28/12/2026, 15:15 | O que foi feito",
+  "RF13 admin entra em": "/acessos",
+  "RF13 menu do admin": "Acessos e logins | Equipe",
+  "RF13 nova aba": "Você é o admin vendo o sistema como Beatriz Sales, nesta aba. O que fizer aqui fica registrado como “Admin (como Beatriz Sales)”. A sua conta admin continua na outra aba.",
+  "RF13 senha temporária": "8 caracteres (mostrada só uma vez)",
+  "RF13 registro de acessos": {
+    "Admin entrou como": true,
+    "Admin redefiniu a senha": true
+  },
+  "RF13 troca obrigatória": "tela \"nova senha\" apareceu",
+  "RF13 depois da troca": "Olá, Alissa",
+  "erros de console (fora o 401 esperado)": "nenhum"
+}

@@ -1,6 +1,6 @@
 # Ação 3: Validação (passo 8 do PDF: funcionamento, desempenho e acessibilidade)
 
-> Os campos foram preenchidos **apenas** com resultados reais, obtidos na versão publicada.
+> Os campos foram preenchidos **apenas** com resultados reais, obtidos na versão publicada (a seção 6, das funções novas, explica quais prints vieram de um build de produção local).
 > O gabarito abaixo foi definido **antes** dos testes, a partir da função e das habilidades de cada pessoa (ver tela Equipe).
 
 **Como os testes foram feitos:**
@@ -113,3 +113,46 @@ No desktop, o Lighthouse marcou um aviso que não muda a nota: o botão do menu 
 |---|---|---|
 | Pular para o conteúdo | Recarregar a página e apertar Tab: aparece "Pular para o conteúdo" | **OK.** O primeiro Tab foca o link, que fica visível. Print: `evidencias/pular-conteudo.png` |
 | Contraste | Lighthouse sem falhas de contraste | **OK.** Nenhuma falha de contraste no Lighthouse |
+
+## 6. Funções novas: perfis, admin, colaborador, conclusão e datas (RF12 a RF17)
+
+**Como foi feito (28/12/2026):**
+- Script automatizado `docs/evidencias/funcional-rf12-17.js` (Playwright + Chromium, fuso de Brasília). Ele clica na interface como cada usuário, numa sequência só: colaboradora → colaborador → gestor → colaborador → admin.
+- A execução completa na **versão publicada** (https://delega-ai-tau.vercel.app), às 15h00, passou em todos os passos. Nas execuções seguintes, a proteção contra robôs da Vercel ("Vercel challenge") passou a bloquear o navegador automatizado com HTTP 403. Usuários reais não são afetados, porque o navegador resolve esse desafio sozinho.
+- Por isso, os prints e o arquivo `evidencias/resultados-rf12-17.json` são de uma nova execução, às 15h15, num **build de produção local** (`npm run build` e `npm start`) do mesmo código. Todos os passos deram OK e não houve erro no console.
+- Estado inicial: dados de demonstração (o mesmo que "Redefinir demonstração").
+
+| RF | Passo | Esperado | Resultado |
+|---|---|---|---|
+| RF12 | Beatriz (`beatriz.sales`) → Meu perfil: preencher "Sobre mim" e telefone, salvar, sugerir a habilidade "Excel avançado" | Perfil salvo; a habilidade fica "Aguardando o gestor" | **OK.** Aviso "Perfil atualizado." e "Excel avançado" em "Aguardando o gestor". Print: `evidencias/rf12-meu-perfil.png` |
+| RF12 | Gestor → Pendências → Aprovar a habilidade; abrir a Equipe | A habilidade aparece no card da Beatriz e passa a contar na análise da IA | **OK.** "Habilidade aprovada." e "Excel avançado" visível na Equipe |
+| RF14 | Beatriz abre "Responder reclamação de atraso de entrega" e adiciona um detalhe | Detalhe registrado com nome e hora; a descrição do gestor não muda | **OK.** "Detalhe adicionado." e a descrição do gestor continua "Cliente Ótica Visão relatou atraso no pedido." |
+| RF15 | No mesmo painel: 2 passos de checklist (1 marcado), 1 link, 1 comentário | Contadores atualizam | **OK.** "Checklist (1/2)", "Links e arquivos (1)", "Comentários (1)" |
+| RF15 | "Estou bloqueado" sem motivo; depois com motivo. "Pedir mais prazo" com nova data e motivo | Sem motivo: erro. Com motivo: alertas no topo do painel | **OK.** Sem motivo: "Explique o motivo (mínimo 5 caracteres).". Depois: "Tarefa bloqueada" e "Pedido de novo prazo: qui., 31 de dez.". Print: `evidencias/rf14-15-painel-colaborador.png` |
+| RF15 | Matheus (`matheus.vieira`) → "Devolver tarefa" com motivo | Tarefa volta ao gestor | **OK.** "Tarefa devolvida ao gestor." |
+| RF15 | Gestor entra: sino e Pendências | Avisos não lidos e as 4 pendências | **OK.** "Notificações: 6 não lidas". Pendências: prazo (1), bloqueadas (1), devolvidas (1), habilidades (1). Print: `evidencias/rf15-pendencias-gestor.png` |
+| RF15 | Gestor: aprovar o novo prazo, marcar o bloqueio como resolvido, reatribuir a devolvida para Kaick | Pendências resolvidas | **OK.** O alerta de bloqueio sumiu e apareceu "Tarefa reatribuída para Kaick Moreira." |
+| RF13 | Gestor abre `/acessos` | Bloqueado: a tela é só do admin | **OK.** "Área do admin" |
+| RF16 | Kaick (`kaick.moreira`) → Concluir "Montar orçamento para a Padaria Aurora" sem descrição | Não conclui e mostra o erro | **OK.** "Descreva o que foi feito (mínimo 10 caracteres)." e a tarefa continua aberta |
+| RF16 | Conferir o campo Colaborador e concluir com descrição | Nome e função preenchidos sozinhos; imagem de exemplo junto | **OK.** "Kaick Moreira — Orçamentos". Print: `evidencias/rf16-formulario-conclusao.png` |
+| RF17 | Ver o aviso, o cartão e o painel da tarefa concluída | Quando pegou, quando concluiu, tempo de execução e quem preencheu | **OK.** Aviso "Pegou em 27/12/2026, 19:14 · concluiu em 28/12/2026, 15:15". Cartão: "Pegou a tarefa", "Concluída por: Kaick Moreira", "Concluiu". Painel: tempo de execução "20 h" e "Formulário preenchido por Kaick Moreira". Prints: `evidencias/rf17-painel-conclusao.png` e `evidencias/rf17-quadro-datas.png` (visão do gestor) |
+| RF13 | `admin` / `1234` | Entra em Acessos e logins; menu só com Acessos e Equipe | **OK.** Abre `/acessos`; menu "Acessos e logins \| Equipe". Print: `evidencias/rf13-acessos-admin.png` |
+| RF13 | "Entrar como" Beatriz | Abre numa nova aba com a faixa de aviso; a aba do admin continua no admin | **OK.** Faixa "Você é o admin vendo o sistema como Beatriz Sales, nesta aba…". Print: `evidencias/rf13-entrar-como-nova-aba.png` |
+| RF13 | Redefinir a senha da Alissa | Senha temporária de 8 caracteres, mostrada uma vez; o registro de acessos guarda as ações do admin | **OK.** O registro mostra "Admin entrou como" e "Admin redefiniu a senha". Print: `evidencias/rf13-registro-acessos.png` |
+| RF13 | Alissa entra com a senha temporária | Troca obrigatória antes de entrar | **OK.** A tela de nova senha apareceu e, depois da troca, abriu "Olá, Alissa" |
+
+### Desempenho e acessibilidade das telas novas
+
+Lighthouse 13.9.1 (`docs/evidencias/lighthouse-rf12-17.mjs`) no mesmo build de produção local, já com o usuário de cada tela logado. Resultados em `evidencias/lighthouse-rf12-17.json`; relatórios em `evidencias/lighthouse-acessos-desktop.html`, `lighthouse-acessos-mobile.html` e `lighthouse-formulario-conclusao.html`.
+
+| Tela (perfil) | Desktop: desempenho / acessibilidade / boas práticas | Mobile: desempenho / acessibilidade / boas práticas |
+|---|---|---|
+| Acessos e logins (admin) | 100 / 100 / 100 (LCP 0,3 s) | 100 / 100 / 100 (LCP 0,7 s) |
+| Pendências (gestor) | 100 / 100 / 100 (LCP 0,3 s) | 100 / 100 / 100 (LCP 0,7 s) |
+| Minhas tarefas (colaborador) | 100 / 100 / 100 (LCP 0,4 s) | 99 / 100 / 100 (LCP 0,9 s) |
+| Meu perfil (colaborador) | 100 / 100 / 100 (LCP 0,3 s) | 100 / 100 / 100 (LCP 0,7 s) |
+| Formulário de conclusão aberto (modo snapshot) | — / 100 / 100 | — |
+
+Na primeira medição, Minhas tarefas teve acessibilidade 98: faltava um título de nível 2 entre o título da página e os cartões ("heading-order"). Foi corrigido com um título só para leitores de tela ("Tarefas: Abertas") e a nova medição deu 100.
+
+> As notas de desempenho locais não têm a latência da internet. As medições das telas antigas, feitas na versão publicada, estão na seção 4.
